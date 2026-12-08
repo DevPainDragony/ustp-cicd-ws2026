@@ -5,6 +5,7 @@
 [![Publish](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/publish.yml/badge.svg)](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/publish.yml)
 [![Release](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/release.yml/badge.svg)](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/release.yml)
 ![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fdevpaindragony.github.io%2Fustp-cicd-ws2026%2Fcoverage-badge.json)
+[![Spellcheck](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/spellcheck.yml/badge.svg?event=pull_request)](https://github.com/DevPainDragony/ustp-cicd-ws2026/actions/workflows/spellcheck.yml)
 A browser-playable Tetris game built with TypeScript and Vite.
 
 This repository was created as part of the Continuous

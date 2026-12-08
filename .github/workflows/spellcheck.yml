@@ -1,0 +1,23 @@
+name: Spellcheck
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spellcheck:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Markdown spelling
+        uses: streetsidesoftware/cspell-action@v8
+        with:
+          files: '**/*.md'
+          config: cspell.json
+          strict: true
+          incremental_files_only: false
