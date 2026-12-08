@@ -31,7 +31,7 @@ jobs:
             --json databaseId \
             --jq '.[0].databaseId')
 
-          if [ -z "$RUN_ID" ]; then
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
             echo "No successful build found for this commit"
             exit 1
           fi
