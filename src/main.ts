@@ -23,28 +23,32 @@ const COLORS: Record<PieceType, [string, string]> = {
   S: ['#63e6a4', '#28aa78'], Z: ['#ff6b85', '#d83c65'], J: ['#5b9cff', '#3864d8'], L: ['#ffad61', '#e5773b'],
 };
 
-const gameCanvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
-const holdCanvas = document.querySelector<HTMLCanvasElement>('#hold-canvas');
-const nextCanvas = document.querySelector<HTMLCanvasElement>('#next-canvas');
-const overlay = document.querySelector<HTMLDivElement>('#overlay');
-const overlayKicker = document.querySelector<HTMLSpanElement>('#overlay-kicker');
-const overlayTitle = document.querySelector<HTMLElement>('#overlay-title');
-const overlayCopy = document.querySelector<HTMLSpanElement>('#overlay-copy');
-const overlayButton = document.querySelector<HTMLButtonElement>('#overlay-button');
-const scoreElement = document.querySelector<HTMLElement>('#score');
-const bestElement = document.querySelector<HTMLElement>('#best');
-const levelElement = document.querySelector<HTMLElement>('#level');
-const linesElement = document.querySelector<HTMLElement>('#lines');
-const holdStatus = document.querySelector<HTMLElement>('#hold-status');
-
-if (!gameCanvas || !holdCanvas || !nextCanvas || !overlay || !overlayKicker || !overlayTitle || !overlayCopy || !overlayButton || !scoreElement || !bestElement || !levelElement || !linesElement || !holdStatus) {
-  throw new Error('The game UI is incomplete.');
+function requireValue<T>(value: T | null): T {
+  if (value === null) {
+    throw new Error('Required game UI element is missing.');
+  }
+  return value;
 }
 
-const context = gameCanvas.getContext('2d');
-const holdContext = holdCanvas.getContext('2d');
-const nextContext = nextCanvas.getContext('2d');
-if (!context || !holdContext || !nextContext) throw new Error('Canvas rendering is unavailable.');
+const gameCanvas = requireValue(document.querySelector<HTMLCanvasElement>('#game-canvas'));
+const holdCanvas = requireValue(document.querySelector<HTMLCanvasElement>('#hold-canvas'));
+const nextCanvas = requireValue(document.querySelector<HTMLCanvasElement>('#next-canvas'));
+
+const overlay = requireValue(document.querySelector<HTMLDivElement>('#overlay'));
+const overlayKicker = requireValue(document.querySelector<HTMLSpanElement>('#overlay-kicker'));
+const overlayTitle = requireValue(document.querySelector<HTMLElement>('#overlay-title'));
+const overlayCopy = requireValue(document.querySelector<HTMLSpanElement>('#overlay-copy'));
+const overlayButton = requireValue(document.querySelector<HTMLButtonElement>('#overlay-button'));
+
+const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
+const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
+const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
+const linesElement = requireValue(document.querySelector<HTMLElement>('#lines'));
+const holdStatus = requireValue(document.querySelector<HTMLElement>('#hold-status'));
+
+const context = requireValue(gameCanvas.getContext('2d'));
+const holdContext = requireValue(holdCanvas.getContext('2d'));
+const nextContext = requireValue(nextCanvas.getContext('2d'));
 
 let board = createBoard();
 let bag: PieceType[] = [];
