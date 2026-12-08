@@ -48,7 +48,41 @@ jobs:
           path: dist/
           github-token: ${{ github.token }}
           run-id: ${{ steps.build-run.outputs.run_id }}
+      - name: Download coverage results
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-ubuntu-latest
+          path: coverage/
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build-run.outputs.run_id }}
 
+      - name: Generate coverage badge
+        run: |
+          python3 - <<'PY'
+          import json
+
+          with open('coverage/coverage-summary.json') as file:
+              coverage = json.load(file)
+
+          percentage = coverage['total']['lines']['pct']
+
+          color = (
+              'brightgreen' if percentage >= 90 else
+              'green' if percentage >= 75 else
+              'yellow' if percentage >= 50 else
+              'red'
+          )
+
+          badge = {
+              'schemaVersion': 1,
+              'label': 'coverage',
+              'message': f'{percentage:.1f}%',
+              'color': color
+          }
+
+          with open('dist/coverage-badge.json', 'w') as file:
+              json.dump(badge, file)
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
