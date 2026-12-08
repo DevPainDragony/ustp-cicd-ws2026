@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="12" failures="0" errors="0" time="0.0069266">
+    <testsuite name="src/game.test.ts" timestamp="2026-12-08T15:21:50.755Z" hostname="DESKTOP-887KTOQ" tests="12" failures="0" errors="0" skipped="0" time="0.0069266">
+        <testcase classname="src/game.test.ts" name="createBoard &gt; creates a board with 20 rows" time="0.002371">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createBoard &gt; creates 10 columns per row" time="0.0009448">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createBoard &gt; initializes all cells with null" time="0.0002246">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createBoard &gt; creates independent rows" time="0.0001481">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createPiece &gt; creates the correct piece type" time="0.0002042">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createPiece &gt; creates the correct shape" time="0.0006609">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createPiece &gt; spawns the piece horizontally centered" time="0.0001092">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createPiece &gt; spawns the piece at the top" time="0.0001054">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="createPiece &gt; does not modify the original shape" time="0.0001192">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="rotate &gt; rotates a matrix clockwise" time="0.0001715">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="rotate &gt; rotates a horizontal I piece vertically" time="0.0001246">
+        </testcase>
+        <testcase classname="src/game.test.ts" name="rotate &gt; returns the original shape after four rotations" time="0.0001464">
+        </testcase>
+    </testsuite>
+</testsuites>
