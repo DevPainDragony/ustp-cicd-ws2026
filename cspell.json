@@ -1,0 +1,24 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "cicd",
+    "vscode",
+    "USTP",
+    "Tetris",
+    "TypeScript",
+    "Vite",
+    "Vitest",
+    "Dependabot",
+    "DevPainDragony",
+    "CODEOWNERS",
+    "Shields",
+    "Spellcheck"
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    "test-results/**"
+  ]
+}
