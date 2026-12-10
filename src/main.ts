@@ -5,6 +5,7 @@ import {
   SHAPES,
   createBoard,
   createPiece,
+  getGameOverMessage,
   rotate
 } from './game';
 
@@ -179,7 +180,8 @@ function finishGame(): void {
   gameOver = true;
   best = Math.max(best, score);
   try { localStorage.setItem('vector-blocks-best', String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
-  showOverlay('RUN COMPLETE', 'That was a good one.', 'Every great run starts with another.', 'PLAY AGAIN', restart);
+  const message = getGameOverMessage(score);
+  showOverlay('RUN COMPLETE', message.title, message.copy, 'PLAY AGAIN', restart);
   updateStats();
 }
 

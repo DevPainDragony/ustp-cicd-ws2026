@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, rotate, SHAPES } from './game';
+import { createBoard, createPiece, getGameOverMessage, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -92,5 +92,24 @@ describe('rotate', () => {
     }
 
     expect(matrix).toEqual(original);
+  });
+});
+
+
+describe('getGameOverMessage', () => {
+  it('roasts a zero score differently from a positive score', () => {
+    expect(getGameOverMessage(0, () => 0).title).toBe('Bold strategy.');
+    expect(getGameOverMessage(10, () => 0).title).toBe('Warm-up complete.');
+  });
+
+  it('picks higher tiers for higher scores', () => {
+    expect(getGameOverMessage(1000, () => 0).title).toBe('Respectable wobble.');
+    expect(getGameOverMessage(5000, () => 0).title).toBe('Block whisperer.');
+    expect(getGameOverMessage(1_000_000, () => 0).title).toBe('Legendary stack.');
+  });
+
+  it('never indexes out of range when random returns 1', () => {
+    const message = getGameOverMessage(20000, () => 1);
+    expect(message.title).toBe('Okay, show-off.');
   });
 });
