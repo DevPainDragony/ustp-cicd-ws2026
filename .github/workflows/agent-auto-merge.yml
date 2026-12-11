@@ -1,0 +1,106 @@
+name: Agent Auto Merge
+
+# Run trusted code from the default branch after CI finishes.
+# The schedule is a fallback if a completion event is missed.
+on:
+  workflow_run:
+    workflows: [Build, Spellcheck]
+    types: [completed]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: agent-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Never check out or execute code from a candidate PR in this job.
+    steps:
+      - name: Find and validate agent pull requests
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The REST API represents app/github-actions as github-actions[bot].
+          prs=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" | jq -s 'add')
+          candidates=$(jq -c --arg repo "$REPO" '[.[] | select(
+            .user.login == "github-actions[bot]" and .user.type == "Bot" and
+            .head.repo.full_name == $repo and .base.ref == "main" and
+            (.head.ref | startswith("daily-game/")) and
+            (.title | startswith("[Daily Game Dev] ")) and
+            any(.labels[]; .name == "agentic-game-improvement") and
+            (.draft == false))]' <<< "$prs")
+          # Process at most one candidate per run; other PRs are reconsidered later.
+          echo 'number=' >> "$GITHUB_OUTPUT"
+          while IFS= read -r pr; do
+            number=$(jq -r '.number' <<< "$pr")
+            sha=$(jq -r '.head.sha' <<< "$pr")
+            files=$(gh api --paginate "repos/$REPO/pulls/$number/files?per_page=100" | jq -s 'add')
+            count=$(jq 'length' <<< "$files")
+            expected=$(gh api "repos/$REPO/pulls/$number" --jq '.changed_files')
+            # Fail closed: only small patches, no renames or deletions, only game files.
+            # Existing test changes require human review; new test files are allowed.
+            if ! jq -e --argjson expected "$expected" '
+              length == $expected and length > 0 and length <= 10 and
+              all(.[]; (.status == "added" or .status == "modified") and
+                (.filename == "index.html" or
+                 (.filename | test("^src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(ts|tsx|js|jsx|css|html|json|svg|png|jpg|webp)$"))) and
+                (if (.filename | test("(^|/)(__tests__|tests?)/|\\.(test|spec)\\.[^.]+$"; "i")) then .status == "added" else true end))
+            ' <<< "$files" >/dev/null; then
+              echo "PR #$number: file policy rejected ($count files); manual review required." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            # Explicitly require all four known checks, and refuse non-success states.
+            # The branch rules on GitHub remain the final enforcement layer.
+            if ! checks=$(gh pr checks "$number" --repo "$REPO" --json name,workflow,state); then
+              echo "PR #$number: checks not ready." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if ! jq -e '
+              all(.[]; .state == "SUCCESS") and
+              any(.[]; .workflow == "Build" and .name == "build") and
+              any(.[]; .workflow == "Build" and .name == "test (ubuntu-latest)") and
+              any(.[]; .workflow == "Build" and .name == "test (windows-latest)") and
+              any(.[]; .workflow == "Spellcheck" and .name == "spellcheck")
+            ' <<< "$checks" >/dev/null; then
+              echo "PR #$number: expected successful checks missing." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            # Reject if the PR changed during validation.
+            current=$(gh api "repos/$REPO/pulls/$number" --jq '.head.sha')
+            if [[ "$current" != "$sha" ]]; then continue; fi
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            break
+          done < <(jq -c '.[]' <<< "$candidates")
+
+      - name: Squash merge validated revision
+        if: steps.validate.outputs.number != ''
+        env:
+          # A PAT-authenticated merge can trigger downstream push workflows.
+          # Use a repository-scoped token without branch-protection bypass.
+          GH_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.validate.outputs.number }}
+          SHA: ${{ steps.validate.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The API refuses the merge if the PR head changed. GitHub enforces
+          # required checks and up-to-date branch rules at merge time.
+          result=$(gh api --method PUT "repos/$REPO/pulls/$NUMBER/merge" \
+            -f merge_method=squash -f sha="$SHA")
+          jq -e '.merged == true' <<< "$result" >/dev/null
+          echo "PR #$NUMBER merged successfully ($SHA)." >> "$GITHUB_STEP_SUMMARY"

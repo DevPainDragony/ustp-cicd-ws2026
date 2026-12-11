@@ -1,5 +1,18 @@
+# Installed dependencies
 node_modules/
+
+# Generated build files
 dist/
+*.tsbuildinfo
+
+# Test results and coverage
 coverage/
 test-results/
-*.tsbuildinfo
+
+# Local IDE settings
+.vscode/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
