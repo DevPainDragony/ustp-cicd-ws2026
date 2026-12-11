@@ -5,6 +5,7 @@ import {
   SHAPES,
   createBoard,
   createPiece,
+  pickGameOverMessage,
   rotate
 } from './game';
 
@@ -177,9 +178,10 @@ function lockPiece(): void {
 
 function finishGame(): void {
   gameOver = true;
+  const message = pickGameOverMessage(score, lines, best);
   best = Math.max(best, score);
   try { localStorage.setItem('vector-blocks-best', String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
-  showOverlay('RUN COMPLETE', 'That was a good one.', 'Every great run starts with another.', 'PLAY AGAIN', restart);
+  showOverlay(message.kicker, message.title, message.copy, 'PLAY AGAIN', restart);
   updateStats();
 }
 

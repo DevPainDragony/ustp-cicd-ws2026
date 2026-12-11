@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, rotate, SHAPES } from './game';
+import { createBoard, createPiece, pickGameOverMessage, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -92,5 +92,29 @@ describe('rotate', () => {
     }
 
     expect(matrix).toEqual(original);
+  });
+});
+
+describe('pickGameOverMessage', () => {
+  it('celebrates a new personal best', () => {
+    expect(pickGameOverMessage(500, 3, 100, () => 0).kicker).toBe('NEW PERSONAL BEST');
+  });
+
+  it('does not call a score of zero a record', () => {
+    expect(pickGameOverMessage(0, 0, 0, () => 0).kicker).toBe('ZERO LINES CLEARED');
+  });
+
+  it('roasts runs without cleared lines when no record was set', () => {
+    expect(pickGameOverMessage(50, 0, 1000, () => 0).kicker).toBe('ZERO LINES CLEARED');
+  });
+
+  it('uses the tall-tower pool for 20+ lines', () => {
+    expect(pickGameOverMessage(5000, 25, 9000, () => 0).title).toContain('Stack of dreams');
+  });
+
+  it('falls back to the steady pool and tolerates random() === 1', () => {
+    const message = pickGameOverMessage(300, 4, 9000, () => 1);
+    expect(message.kicker).toBe('RUN COMPLETE');
+    expect(message.title).toBeTruthy();
   });
 });
