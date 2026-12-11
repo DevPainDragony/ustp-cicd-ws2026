@@ -5,6 +5,7 @@ import {
   SHAPES,
   createBoard,
   createPiece,
+  getClearCallout,
   getGameOverMessage,
   rotate
 } from './game';
@@ -38,6 +39,11 @@ const overlayTitle = requireValue(document.querySelector<HTMLElement>('#overlay-
 const overlayCopy = requireValue(document.querySelector<HTMLSpanElement>('#overlay-copy'));
 const overlayButton = requireValue(document.querySelector<HTMLButtonElement>('#overlay-button'));
 
+const boardFrame = requireValue(document.querySelector<HTMLElement>('.board-frame'));
+const callout = requireValue(document.querySelector<HTMLDivElement>('#callout'));
+const calloutLabel = requireValue(document.querySelector<HTMLElement>('#callout-label'));
+const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-quip'));
+
 const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
 const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
 const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
@@ -62,6 +68,7 @@ let paused = false;
 let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
+let calloutTimer = 0;
 
 function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
@@ -171,9 +178,34 @@ function lockPiece(): void {
     score += (rewards[cleared] ?? 800) * level;
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
+    showCallout(cleared);
   }
   updateStats();
   spawnNext();
+}
+
+function showCallout(cleared: number): void {
+  const result = getClearCallout(cleared);
+  if (!result) return;
+  calloutLabel.textContent = result.label;
+  calloutQuip.textContent = result.quip;
+  callout.dataset.intensity = String(result.intensity);
+  callout.hidden = false;
+  // Restart the CSS animations when callouts fire back to back.
+  for (const element of [callout, boardFrame]) {
+    element.classList.remove('animate');
+    void element.offsetWidth;
+    element.classList.add('animate');
+  }
+  boardFrame.dataset.intensity = String(result.intensity);
+  clearTimeout(calloutTimer);
+  calloutTimer = window.setTimeout(hideCallout, 1400);
+}
+
+function hideCallout(): void {
+  callout.hidden = true;
+  callout.classList.remove('animate');
+  boardFrame.classList.remove('animate');
 }
 
 function finishGame(): void {
@@ -219,6 +251,7 @@ function togglePause(): void {
 }
 
 function restart(): void {
+  hideCallout();
   board = createBoard();
   bag = [];
   upcoming = [];
