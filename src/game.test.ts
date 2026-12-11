@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, rotate, SHAPES } from './game';
+import { createBoard, createPiece, getGameOverMessage, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -92,5 +92,33 @@ describe('rotate', () => {
     }
 
     expect(matrix).toEqual(original);
+  });
+});
+
+
+describe('getGameOverMessage', () => {
+  it('roasts a zero-line run', () => {
+    const message = getGameOverMessage(0, 0, 0);
+    expect(message.kicker).toBe('SPEEDRUN TO THE CEILING');
+    expect(message.copy).toContain('Zero lines');
+  });
+
+  it('picks higher tiers for higher scores', () => {
+    expect(getGameOverMessage(600, 4, 0).kicker).toBe('WARMING UP');
+    expect(getGameOverMessage(3000, 20, 0).kicker).toBe('RESPECTABLE CHAOS');
+    expect(getGameOverMessage(50000, 90, 0).kicker).toBe('LEGENDARY STACKER');
+  });
+
+  it('mentions cleared lines with correct grammar', () => {
+    expect(getGameOverMessage(600, 1, 0).copy).toContain('(1 line cleared)');
+    expect(getGameOverMessage(600, 5, 0).copy).toContain('(5 lines cleared)');
+  });
+
+  it('survives out-of-range seeds', () => {
+    for (const seed of [-1, 1, 5, NaN]) {
+      const message = getGameOverMessage(9000, 10, seed);
+      expect(message.title).toBeTruthy();
+      expect(message.copy).toBeTruthy();
+    }
   });
 });
