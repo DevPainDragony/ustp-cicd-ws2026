@@ -38,12 +38,18 @@ jobs:
           candidates=$(jq -c --arg repo "$REPO" '[.[] | select(
             .user.login == "github-actions[bot]" and .user.type == "Bot" and
             .head.repo.full_name == $repo and .base.ref == "main" and
-            (.head.ref | startswith("daily-game/")) and
+            (.head.ref | test("^(daily-game|daily-game-dev|daily)/")) and
             (.title | startswith("[Daily Game Dev] ")) and
             any(.labels[]; .name == "agentic-game-improvement") and
             (.draft == false))]' <<< "$prs")
           # Process at most one candidate per run; other PRs are reconsidered later.
           echo 'number=' >> "$GITHUB_OUTPUT"
+          echo "Open pull requests: $(jq 'length' <<< "$prs")"
+          echo "Eligible candidates: $(jq 'length' <<< "$candidates")"
+
+          if [[ $(jq 'length' <<< "$candidates") -eq 0 ]]; then
+            echo "No eligible agent pull requests found." >> "$GITHUB_STEP_SUMMARY"
+          fi
           while IFS= read -r pr; do
             number=$(jq -r '.number' <<< "$pr")
             sha=$(jq -r '.head.sha' <<< "$pr")
