@@ -85,3 +85,20 @@ export function getGameOverMessage(score: number, lines: number, seed: number = 
 
   return { kicker: tier.kicker, title, copy };
 }
+
+export type ClearCallout = { label: string; quip: string; intensity: 1 | 2 | 3 | 4 };
+
+const CLEAR_CALLOUTS: Record<1 | 2 | 3 | 4, { label: string; quips: string[] }> = {
+  1: { label: 'SINGLE', quips: ['One down, a few gaps to go.', 'Baby steps count.', 'Tidy. Suspiciously tidy.'] },
+  2: { label: 'DOUBLE', quips: ['Two for the price of one!', 'Look at you, multitasking.', 'Twice the tidy.'] },
+  3: { label: 'TRIPLE', quips: ['Triple threat!', 'The stack is sweating.', 'Chef\u2019s kiss, times three.'] },
+  4: { label: 'TETRIS!', quips: ['The I-piece has waited for this.', 'Four lines. Zero chill.', 'Frame this moment.'] }
+};
+
+export function getClearCallout(cleared: number, seed: number = Math.random()): ClearCallout | null {
+  if (!Number.isInteger(cleared) || cleared < 1) return null;
+  const intensity = Math.min(cleared, 4) as 1 | 2 | 3 | 4;
+  const entry = CLEAR_CALLOUTS[intensity];
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  return { label: entry.label, quip: entry.quips[Math.floor(safeSeed * entry.quips.length)], intensity };
+}
