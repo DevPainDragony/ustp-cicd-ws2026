@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, getGameOverMessage, rotate, SHAPES } from './game';
+import { createBoard, createPiece, getClearCallout, getGameOverMessage, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -120,5 +120,26 @@ describe('getGameOverMessage', () => {
       expect(message.title).toBeTruthy();
       expect(message.copy).toBeTruthy();
     }
+  });
+});
+
+describe('getClearCallout', () => {
+  it('returns nothing when no lines were cleared', () => {
+    expect(getClearCallout(0)).toBeNull();
+    expect(getClearCallout(-1)).toBeNull();
+    expect(getClearCallout(1.5)).toBeNull();
+  });
+
+  it('names each clear size and scales intensity', () => {
+    expect(getClearCallout(1)).toMatchObject({ label: 'SINGLE', intensity: 1 });
+    expect(getClearCallout(2)).toMatchObject({ label: 'DOUBLE', intensity: 2 });
+    expect(getClearCallout(3)).toMatchObject({ label: 'TRIPLE', intensity: 3 });
+    expect(getClearCallout(4)).toMatchObject({ label: 'TETRIS!', intensity: 4 });
+  });
+
+  it('caps oversized clears at Tetris and survives bad seeds', () => {
+    expect(getClearCallout(9)?.label).toBe('TETRIS!');
+    expect(getClearCallout(2, Number.NaN)?.quip).toBeTruthy();
+    expect(getClearCallout(2, 5)?.quip).toBeTruthy();
   });
 });
