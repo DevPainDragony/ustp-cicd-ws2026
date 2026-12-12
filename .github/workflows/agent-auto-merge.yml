@@ -25,6 +25,19 @@ jobs:
     timeout-minutes: 10
     # Never check out or execute code from a candidate PR in this job.
     steps:
+      - name: Load trusted integrity validator
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TRUSTED_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh api \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/$REPO/contents/.github/scripts/validate-test-integrity.py?ref=$TRUSTED_SHA" \
+            > "$RUNNER_TEMP/validate-test-integrity.py"
       - name: Find and validate agent pull requests
         id: validate
         env:
@@ -38,12 +51,18 @@ jobs:
           candidates=$(jq -c --arg repo "$REPO" '[.[] | select(
             .user.login == "github-actions[bot]" and .user.type == "Bot" and
             .head.repo.full_name == $repo and .base.ref == "main" and
-            (.head.ref | startswith("daily-game/")) and
+            (.head.ref | test("^(daily-game|daily-game-dev|daily)/")) and
             (.title | startswith("[Daily Game Dev] ")) and
             any(.labels[]; .name == "agentic-game-improvement") and
             (.draft == false))]' <<< "$prs")
           # Process at most one candidate per run; other PRs are reconsidered later.
           echo 'number=' >> "$GITHUB_OUTPUT"
+          echo "Open pull requests: $(jq 'length' <<< "$prs")"
+          echo "Eligible candidates: $(jq 'length' <<< "$candidates")"
+
+          if [[ $(jq 'length' <<< "$candidates") -eq 0 ]]; then
+            echo "No eligible agent pull requests found." >> "$GITHUB_STEP_SUMMARY"
+          fi
           while IFS= read -r pr; do
             number=$(jq -r '.number' <<< "$pr")
             sha=$(jq -r '.head.sha' <<< "$pr")
@@ -57,10 +76,47 @@ jobs:
               all(.[]; (.status == "added" or .status == "modified") and
                 (.filename == "index.html" or
                  (.filename | test("^src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(ts|tsx|js|jsx|css|html|json|svg|png|jpg|webp)$"))) and
-                (if (.filename | test("(^|/)(__tests__|tests?)/|\\.(test|spec)\\.[^.]+$"; "i")) then .status == "added" else true end))
+                (if (.filename | test("(^|/)(__tests__|tests?)/|\\.(test|spec)\\.[^.]+$"; "i"))
+                then (.filename == "src/game.test.ts" and .status == "modified")
+                else true end))
             ' <<< "$files" >/dev/null; then
               echo "PR #$number: file policy rejected ($count files); manual review required." >> "$GITHUB_STEP_SUMMARY"
               continue
+            fi
+            # Validate changes to the existing test suite.
+            if jq -e 'any(.[]; .filename == "src/game.test.ts")' \
+              <<< "$files" >/dev/null; then
+
+              base_sha=$(jq -r '.base.sha' <<< "$pr")
+              old_test="$RUNNER_TEMP/original-game.test.ts"
+              new_test="$RUNNER_TEMP/candidate-game.test.ts"
+
+              if ! gh api \
+                -H "Accept: application/vnd.github.raw+json" \
+                "repos/$REPO/contents/src/game.test.ts?ref=$base_sha" \
+                > "$old_test"; then
+                echo "PR #$number: original tests unavailable."
+                continue
+              fi
+
+              if ! gh api \
+                -H "Accept: application/vnd.github.raw+json" \
+                "repos/$REPO/contents/src/game.test.ts?ref=$sha" \
+                > "$new_test"; then
+                echo "PR #$number: candidate tests unavailable."
+                continue
+              fi
+
+              if python3 "$RUNNER_TEMP/validate-test-integrity.py" \
+                "$old_test" "$new_test"; then
+
+                echo "PR #$number: Test Integrity PASS" \
+                  >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "PR #$number: Test Integrity REJECTED" \
+                  >> "$GITHUB_STEP_SUMMARY"
+                continue
+              fi
             fi
             # Explicitly require all four known checks, and refuse non-success states.
             # The branch rules on GitHub remain the final enforcement layer.
