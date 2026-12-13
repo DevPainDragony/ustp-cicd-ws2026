@@ -1,6 +1,7 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, getClearCallout, getGameOverMessage, rotate, SHAPES } from './game';
+import { createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
+import type { RunStats } from './game';
 
 describe('createBoard', () => {
 
@@ -141,5 +142,25 @@ describe('getClearCallout', () => {
     expect(getClearCallout(9)?.label).toBe('TETRIS!');
     expect(getClearCallout(2, Number.NaN)?.quip).toBeTruthy();
     expect(getClearCallout(2, 5)?.quip).toBeTruthy();
+  });
+});
+
+describe('getNewAchievements', () => {
+  const base: RunStats = { score: 0, lines: 0, level: 1, holds: 0, hardDrops: 0, pauses: 0, tetrises: 0 };
+
+  it('awards nothing for a fresh run', () => {
+    expect(getNewAchievements(base, new Set())).toEqual([]);
+  });
+
+  it('awards every achievement whose condition is met', () => {
+    const ids = getNewAchievements({ ...base, lines: 4, tetrises: 1, holds: 5, pauses: 3 }, new Set()).map((a) => a.id);
+    expect(ids).toEqual(['first-line', 'hold-music', 'coffee-break', 'tetris']);
+  });
+
+  it('never awards the same achievement twice', () => {
+    const stats = { ...base, lines: 1, score: 9000, level: 5, hardDrops: 20 };
+    const unlocked = new Set(getNewAchievements(stats, new Set()).map((a) => a.id));
+    expect(unlocked.size).toBe(4);
+    expect(getNewAchievements(stats, unlocked)).toEqual([]);
   });
 });

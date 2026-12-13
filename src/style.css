@@ -151,6 +151,17 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
 .clear-callout.animate { animation: callout-pop 1.4s ease-out forwards; }
 .board-frame.animate[data-intensity="3"] { animation: board-shake .35s; }
 .board-frame.animate[data-intensity="4"] { animation: board-shake .55s; }
+.achievement-toast { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; display: grid; gap: 2px; padding: 8px 12px; border: 1px solid #ffd16688; border-radius: 4px; background: #131827ee; text-align: center; pointer-events: none; }
+.achievement-toast[hidden] { display: none; }
+.achievement-kicker { color: #ffd166; font: 9px var(--mono); letter-spacing: .12em; }
+.achievement-toast strong { color: #fff; font-size: 15px; }
+.achievement-toast span:last-child { color: #d6c4ff; font: 10px var(--mono); }
+.achievement-toast.animate { animation: achievement-slide 3s ease-out forwards; }
+@keyframes achievement-slide {
+  0% { opacity: 0; transform: translateY(-16px); }
+  10%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
 @keyframes callout-pop {
   0% { opacity: 0; transform: scale(.6) translateY(10px); }
   15% { opacity: 1; transform: scale(1.12) translateY(0); }
@@ -167,5 +178,6 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
 }
 @media (prefers-reduced-motion: reduce) {
   .clear-callout.animate { animation: none; }
+  .achievement-toast.animate { animation: none; }
   .board-frame.animate { animation: none; }
 }

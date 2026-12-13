@@ -102,3 +102,33 @@ export function getClearCallout(cleared: number, seed: number = Math.random()): 
   const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
   return { label: entry.label, quip: entry.quips[Math.floor(safeSeed * entry.quips.length)], intensity };
 }
+
+export type RunStats = {
+  score: number;
+  lines: number;
+  level: number;
+  holds: number;
+  hardDrops: number;
+  pauses: number;
+  tetrises: number;
+};
+
+export type Achievement = { id: string; title: string; quip: string };
+
+type AchievementRule = Achievement & { earned: (stats: RunStats) => boolean };
+
+const ACHIEVEMENT_RULES: AchievementRule[] = [
+  { id: 'first-line', title: 'First Blood (of a Line)', quip: 'One row fewer. The floor is nervous.', earned: (s) => s.lines >= 1 },
+  { id: 'hold-music', title: 'Hold Music', quip: 'Five holds. Your pieces are on a waiting list.', earned: (s) => s.holds >= 5 },
+  { id: 'coffee-break', title: 'Coffee Break', quip: 'Paused three times. The blocks are judging your snacks.', earned: (s) => s.pauses >= 3 },
+  { id: 'gravity-fan', title: 'Gravity Enthusiast', quip: '20 hard drops. Newton sends his regards.', earned: (s) => s.hardDrops >= 20 },
+  { id: 'tetris', title: 'Four Score and Zero Chill', quip: 'A Tetris! The I-piece cried a little.', earned: (s) => s.tetrises >= 1 },
+  { id: 'getting-spicy', title: 'Getting Spicy', quip: 'Level 5. Blocks now fall with attitude.', earned: (s) => s.level >= 5 },
+  { id: 'five-grand', title: 'Five Thousand Cheers', quip: 'Score 5000. Please hydrate.', earned: (s) => s.score >= 5000 }
+];
+
+export function getNewAchievements(stats: RunStats, unlocked: ReadonlySet<string>): Achievement[] {
+  return ACHIEVEMENT_RULES
+    .filter((rule) => !unlocked.has(rule.id) && rule.earned(stats))
+    .map(({ id, title, quip }) => ({ id, title, quip }));
+}

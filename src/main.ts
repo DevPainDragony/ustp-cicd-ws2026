@@ -7,10 +7,12 @@ import {
   createPiece,
   getClearCallout,
   getGameOverMessage,
+  getNewAchievements,
   rotate
 } from './game';
 
 import type {
+  Achievement,
   PieceType,
   Piece
 } from './game';
@@ -44,6 +46,10 @@ const callout = requireValue(document.querySelector<HTMLDivElement>('#callout'))
 const calloutLabel = requireValue(document.querySelector<HTMLElement>('#callout-label'));
 const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-quip'));
 
+const achievementToast = requireValue(document.querySelector<HTMLDivElement>('#achievement'));
+const achievementTitle = requireValue(document.querySelector<HTMLElement>('#achievement-title'));
+const achievementQuip = requireValue(document.querySelector<HTMLElement>('#achievement-quip'));
+
 const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
 const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
 const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
@@ -69,6 +75,13 @@ let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
 let calloutTimer = 0;
+let achievementTimer = 0;
+let holds = 0;
+let hardDrops = 0;
+let pauses = 0;
+let tetrises = 0;
+let unlocked = new Set<string>();
+let achievementQueue: Achievement[] = [];
 
 function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
@@ -139,7 +152,9 @@ function holdPiece(): void {
     spawnNext();
   }
   canHold = false;
+  holds += 1;
   holdStatus.textContent = 'HOLD USED';
+  checkAchievements();
 }
 
 function hardDrop(): void {
@@ -150,6 +165,7 @@ function hardDrop(): void {
     distance += 1;
   }
   score += distance * 2;
+  hardDrops += 1;
   lockPiece();
 }
 
@@ -178,9 +194,11 @@ function lockPiece(): void {
     score += (rewards[cleared] ?? 800) * level;
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
+    if (cleared >= 4) tetrises += 1;
     showCallout(cleared);
   }
   updateStats();
+  checkAchievements();
   spawnNext();
 }
 
@@ -200,6 +218,37 @@ function showCallout(cleared: number): void {
   boardFrame.dataset.intensity = String(result.intensity);
   clearTimeout(calloutTimer);
   calloutTimer = window.setTimeout(hideCallout, 1400);
+}
+
+function checkAchievements(): void {
+  const earned = getNewAchievements({ score, lines, level, holds, hardDrops, pauses, tetrises }, unlocked);
+  for (const achievement of earned) {
+    unlocked.add(achievement.id);
+    achievementQueue.push(achievement);
+  }
+  if (!achievementToast.classList.contains('animate')) showNextAchievement();
+}
+
+function showNextAchievement(): void {
+  const next = achievementQueue.shift();
+  if (!next) {
+    hideAchievement();
+    return;
+  }
+  achievementTitle.textContent = next.title;
+  achievementQuip.textContent = next.quip;
+  achievementToast.hidden = false;
+  achievementToast.classList.remove('animate');
+  void achievementToast.offsetWidth;
+  achievementToast.classList.add('animate');
+  clearTimeout(achievementTimer);
+  achievementTimer = window.setTimeout(showNextAchievement, 3000);
+}
+
+function hideAchievement(): void {
+  clearTimeout(achievementTimer);
+  achievementToast.hidden = true;
+  achievementToast.classList.remove('animate');
 }
 
 function hideCallout(): void {
@@ -245,6 +294,7 @@ function showOverlay(kicker: string, title: string, copy: string, buttonText: st
 function togglePause(): void {
   if (gameOver) return;
   paused = !paused;
+  if (paused) { pauses += 1; checkAchievements(); }
   if (paused) showOverlay('TAKE A MOMENT', 'Take a breath.', 'Your stack will be right here.', 'RESUME GAME', togglePause);
   else overlay.hidden = true;
   lastDrop = performance.now();
@@ -252,6 +302,13 @@ function togglePause(): void {
 
 function restart(): void {
   hideCallout();
+  achievementQueue = [];
+  hideAchievement();
+  unlocked = new Set();
+  holds = 0;
+  hardDrops = 0;
+  pauses = 0;
+  tetrises = 0;
   board = createBoard();
   bag = [];
   upcoming = [];

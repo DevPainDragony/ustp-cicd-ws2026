@@ -97,6 +97,8 @@ them into a combined pull request.
 
 On small screens, use the touch controls below the board.
 
+Each run can unlock silly achievements (first line, five holds, a Tetris, and more). A toast slides in when you earn one, and they reset every run.
+
 ## Technologies
 
 - TypeScript
