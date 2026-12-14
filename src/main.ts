@@ -7,12 +7,15 @@ import {
   createPiece,
   getClearCallout,
   getGameOverMessage,
+  getNewAchievements,
   rotate
 } from './game';
 
 import type {
+  Achievement,
   PieceType,
-  Piece
+  Piece,
+  RunStats
 } from './game';
 const CELL = 30;
 
@@ -44,6 +47,10 @@ const callout = requireValue(document.querySelector<HTMLDivElement>('#callout'))
 const calloutLabel = requireValue(document.querySelector<HTMLElement>('#callout-label'));
 const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-quip'));
 
+const toast = requireValue(document.querySelector<HTMLDivElement>('#achievement-toast'));
+const toastTitle = requireValue(document.querySelector<HTMLElement>('#achievement-title'));
+const toastQuip = requireValue(document.querySelector<HTMLElement>('#achievement-quip'));
+
 const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
 const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
 const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
@@ -69,6 +76,52 @@ let gameOver = false;
 let lastDrop = 0;
 let animationFrame = 0;
 let calloutTimer = 0;
+let toastTimer = 0;
+let stats = freshStats();
+let unlocked = new Set<string>();
+let toastQueue: Achievement[] = [];
+
+function freshStats(): RunStats {
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+}
+
+function checkAchievements(): void {
+  stats.score = score;
+  stats.lines = lines;
+  stats.level = level;
+  for (const achievement of getNewAchievements(stats, unlocked)) {
+    unlocked.add(achievement.id);
+    toastQueue.push(achievement);
+  }
+  if (!toastTimer) showNextToast();
+}
+
+function showNextToast(): void {
+  const next = toastQueue.shift();
+  if (!next) {
+    toastTimer = 0;
+    toast.hidden = true;
+    toast.classList.remove('animate');
+    return;
+  }
+  toastTitle.textContent = next.title;
+  toastQuip.textContent = next.quip;
+  toast.hidden = false;
+  toast.classList.remove('animate');
+  void toast.offsetWidth;
+  toast.classList.add('animate');
+  toastTimer = window.setTimeout(showNextToast, 2600);
+}
+
+function resetAchievements(): void {
+  clearTimeout(toastTimer);
+  toastTimer = 0;
+  toastQueue = [];
+  unlocked = new Set();
+  stats = freshStats();
+  toast.hidden = true;
+  toast.classList.remove('animate');
+}
 
 function refillBag(): void {
   const types = Object.keys(SHAPES) as PieceType[];
@@ -140,6 +193,8 @@ function holdPiece(): void {
   }
   canHold = false;
   holdStatus.textContent = 'HOLD USED';
+  stats.holds += 1;
+  checkAchievements();
 }
 
 function hardDrop(): void {
@@ -150,6 +205,7 @@ function hardDrop(): void {
     distance += 1;
   }
   score += distance * 2;
+  stats.hardDrops += 1;
   lockPiece();
 }
 
@@ -178,9 +234,11 @@ function lockPiece(): void {
     score += (rewards[cleared] ?? 800) * level;
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
+    if (cleared >= 4) stats.tetrises += 1;
     showCallout(cleared);
   }
   updateStats();
+  checkAchievements();
   spawnNext();
 }
 
@@ -245,6 +303,7 @@ function showOverlay(kicker: string, title: string, copy: string, buttonText: st
 function togglePause(): void {
   if (gameOver) return;
   paused = !paused;
+  if (paused) { stats.pauses += 1; checkAchievements(); }
   if (paused) showOverlay('TAKE A MOMENT', 'Take a breath.', 'Your stack will be right here.', 'RESUME GAME', togglePause);
   else overlay.hidden = true;
   lastDrop = performance.now();
@@ -252,6 +311,7 @@ function togglePause(): void {
 
 function restart(): void {
   hideCallout();
+  resetAchievements();
   board = createBoard();
   bag = [];
   upcoming = [];

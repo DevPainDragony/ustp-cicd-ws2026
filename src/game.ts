@@ -102,3 +102,34 @@ export function getClearCallout(cleared: number, seed: number = Math.random()): 
   const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
   return { label: entry.label, quip: entry.quips[Math.floor(safeSeed * entry.quips.length)], intensity };
 }
+
+export type RunStats = {
+  score: number;
+  lines: number;
+  level: number;
+  tetrises: number;
+  holds: number;
+  hardDrops: number;
+  pauses: number;
+};
+
+export type Achievement = { id: string; title: string; quip: string };
+
+type AchievementRule = Achievement & { earned: (stats: RunStats) => boolean };
+
+const ACHIEVEMENT_RULES: AchievementRule[] = [
+  { id: 'first-blood', title: 'First Line Down', quip: 'The floor felt that.', earned: (s) => s.lines >= 1 },
+  { id: 'tetris-time', title: 'Tetris Tuesday', quip: 'It is not Tuesday. You do not care.', earned: (s) => s.tetrises >= 1 },
+  { id: 'hold-hoarder', title: 'Hold Hoarder', quip: 'Five holds. The held piece is getting dizzy.', earned: (s) => s.holds >= 5 },
+  { id: 'gravity-fan', title: 'Gravity Enthusiast', quip: 'Ten hard drops. Subtlety is overrated.', earned: (s) => s.hardDrops >= 10 },
+  { id: 'coffee-break', title: 'Coffee Break', quip: 'Paused three times. The blocks are not going anywhere.', earned: (s) => s.pauses >= 3 },
+  { id: 'line-collector', title: 'Line Collector', quip: 'Ten lines. Your stack is applauding quietly.', earned: (s) => s.lines >= 10 },
+  { id: 'speed-demon', title: 'Speed Demon', quip: 'Level 5. The blocks are now falling with opinions.', earned: (s) => s.level >= 5 },
+  { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
+];
+
+export function getNewAchievements(stats: RunStats, unlocked: ReadonlySet<string>): Achievement[] {
+  return ACHIEVEMENT_RULES
+    .filter((rule) => !unlocked.has(rule.id) && rule.earned(stats))
+    .map(({ id, title, quip }) => ({ id, title, quip }));
+}
