@@ -144,7 +144,7 @@ jobs:
                 continue
               fi
             fi
-            # Explicitly require all four known checks, and refuse non-success states.
+            #Explicitly require all five known checks, and refuse non-success states.
             # The branch rules on GitHub remain the final enforcement layer.
             if ! checks=$(gh pr checks "$number" --repo "$REPO" --json name,workflow,state); then
               echo "PR #$number: checks not ready." >> "$GITHUB_STEP_SUMMARY"
@@ -155,6 +155,7 @@ jobs:
               any(.[]; .workflow == "Build" and .name == "build") and
               any(.[]; .workflow == "Build" and .name == "test (ubuntu-latest)") and
               any(.[]; .workflow == "Build" and .name == "test (windows-latest)") and
+              any(.[]; .workflow == "Build" and .name == "integrity-tests") and
               any(.[]; .workflow == "Spellcheck" and .name == "spellcheck")
             ' <<< "$checks" >/dev/null; then
               echo "PR #$number: expected successful checks missing." >> "$GITHUB_STEP_SUMMARY"
