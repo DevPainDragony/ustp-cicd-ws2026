@@ -57,6 +57,8 @@ jobs:
             (.draft == false))]' <<< "$prs")
           # Process at most one candidate per run; other PRs are reconsidered later.
           echo 'number=' >> "$GITHUB_OUTPUT"
+          echo 'update_number=' >> "$GITHUB_OUTPUT"
+          echo 'update_sha=' >> "$GITHUB_OUTPUT"
           echo "Open pull requests: $(jq 'length' <<< "$prs")"
           echo "Eligible candidates: $(jq 'length' <<< "$candidates")"
 
@@ -70,12 +72,13 @@ jobs:
             count=$(jq 'length' <<< "$files")
             expected=$(gh api "repos/$REPO/pulls/$number" --jq '.changed_files')
             # Fail closed: only small patches, no renames or deletions, only game files.
-            # Existing test changes require human review; new test files are allowed.
+            # Only validated extensions of game.test.ts are allowed.
+            # Unsupported test changes require manual review.
             if ! jq -e --argjson expected "$expected" '
               length == $expected and length > 0 and length <= 10 and
               all(.[]; (.status == "added" or .status == "modified") and
                 (.filename == "index.html" or
-                 (.filename | test("^src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(ts|tsx|js|jsx|css|html|json|svg|png|jpg|webp)$"))) and
+                (.filename | test("^src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(ts|tsx|js|jsx|css|html|json|svg|png|jpg|webp)$"))) and
                 (if (.filename | test("(^|/)(__tests__|tests?)/|\\.(test|spec)\\.[^.]+$"; "i"))
                 then (.filename == "src/game.test.ts" and .status == "modified")
                 else true end))
@@ -83,6 +86,29 @@ jobs:
               echo "PR #$number: file policy rejected ($count files); manual review required." >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
+            merge_state=$(gh pr view "$number" \
+              --repo "$REPO" \
+              --json mergeStateStatus \
+              --jq '.mergeStateStatus')
+
+            echo "PR #$number: Merge state = $merge_state"
+
+            case "$merge_state" in
+              BEHIND)
+                echo "PR #$number: Branch update required."
+                echo "update_number=$number" >> "$GITHUB_OUTPUT"
+                echo "update_sha=$sha" >> "$GITHUB_OUTPUT"
+                break
+                ;;
+              CLEAN)
+                echo "PR #$number: Branch is up to date."
+                ;;
+              *)
+                echo "PR #$number: Not ready ($merge_state)." \
+                  >> "$GITHUB_STEP_SUMMARY"
+                continue
+                ;;
+            esac
             # Validate changes to the existing test suite.
             if jq -e 'any(.[]; .filename == "src/game.test.ts")' \
               <<< "$files" >/dev/null; then
@@ -141,7 +167,23 @@ jobs:
             echo "sha=$sha" >> "$GITHUB_OUTPUT"
             break
           done < <(jq -c '.[]' <<< "$candidates")
+      - name: Update outdated agent branch
+        if: steps.validate.outputs.update_number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.validate.outputs.update_number }}
+          SHA: ${{ steps.validate.outputs.update_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
 
+          gh api --method PUT \
+            "repos/$REPO/pulls/$NUMBER/update-branch" \
+            -f expected_head_sha="$SHA"
+
+          echo "PR #$NUMBER: Branch update requested." \
+            >> "$GITHUB_STEP_SUMMARY"
       - name: Squash merge validated revision
         if: steps.validate.outputs.number != ''
         env:
