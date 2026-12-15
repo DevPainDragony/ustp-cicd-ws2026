@@ -3,15 +3,29 @@ name: Publish
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
 
 permissions:
   actions: read
   contents: read
   pages: write
   id-token: write
-
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
 jobs:
   publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     runs-on: ubuntu-latest
 
     environment:
@@ -23,22 +37,31 @@ jobs:
         id: build-run
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          RUN_ID=$(gh run list \
-            --repo "${{ github.repository }}" \
-            --workflow build.yml \
-            --branch main \
-            --event push \
-            --status success \
-            --limit 1 \
-            --json databaseId \
-            --jq '.[0].databaseId')
+          set -euo pipefail
 
-          if [ -z "$RUN_ID" ]; then
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$TRIGGER_RUN_ID"
+          else
+            RUN_ID=$(gh run list \
+              --repo "${{ github.repository }}" \
+              --workflow build.yml \
+              --branch main \
+              --event push \
+              --status success \
+              --limit 1 \
+              --json databaseId \
+              --jq '.[0].databaseId')
+          fi
+
+          if [[ -z "$RUN_ID" || "$RUN_ID" == "null" ]]; then
             echo "No successful build found"
             exit 1
           fi
 
+          echo "Deploying build run: $RUN_ID"
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
 
       - name: Download build artifacts
@@ -83,6 +106,7 @@ jobs:
           with open('dist/coverage-badge.json', 'w') as file:
               json.dump(badge, file)
           PY
+              'messa
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
