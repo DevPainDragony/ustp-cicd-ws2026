@@ -56,9 +56,11 @@ jobs:
             any(.labels[]; .name == "agentic-game-improvement") and
             (.draft == false))]' <<< "$prs")
           # Process at most one candidate per run; other PRs are reconsidered later.
-          echo 'number=' >> "$GITHUB_OUTPUT"
-          echo 'update_number=' >> "$GITHUB_OUTPUT"
-          echo 'update_sha=' >> "$GITHUB_OUTPUT"
+          {
+            echo 'number='
+            echo 'update_number='
+            echo 'update_sha='
+          } >> "$GITHUB_OUTPUT"
           echo "Open pull requests: $(jq 'length' <<< "$prs")"
           echo "Eligible candidates: $(jq 'length' <<< "$candidates")"
 

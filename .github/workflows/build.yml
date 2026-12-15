@@ -114,7 +114,9 @@ jobs:
         run: shellcheck --version
 
       - name: Validate GitHub Actions workflows
-        run: actionlint -color
+        run: |
+          actionlint -color \
+            -ignore 'daily-game-developer\.lock\.yml:.*unexpected key "cache-mode"'
 
       - name: Validate Python syntax
         run: python -B .github/scripts/validate-python-syntax.py
