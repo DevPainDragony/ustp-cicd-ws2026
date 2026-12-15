@@ -165,7 +165,20 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   60% { transform: translate(-3px, -1px); }
   80% { transform: translate(3px, 1px); }
 }
+.achievement-toast { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #ffd16688; border-radius: 10px; background: #1a1428ee; pointer-events: none; }
+.achievement-toast[hidden] { display: none; }
+.achievement-toast strong { display: block; color: #ffd166; font-size: 13px; }
+.achievement-toast span span { display: block; color: #d6c4ff; font: 10px var(--mono); }
+.achievement-badge { font-size: 22px; }
+.achievement-toast.animate { animation: toast-slide 2.6s ease-out forwards; }
+@keyframes toast-slide {
+  0% { opacity: 0; transform: translateY(24px); }
+  12% { opacity: 1; transform: translateY(0); }
+  85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(8px); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .achievement-toast.animate { animation: none; }
   .clear-callout.animate { animation: none; }
   .board-frame.animate { animation: none; }
 }

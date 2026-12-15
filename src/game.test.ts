@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, getClearCallout, getGameOverMessage, rotate, SHAPES } from './game';
+import { createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -141,5 +141,29 @@ describe('getClearCallout', () => {
     expect(getClearCallout(9)?.label).toBe('TETRIS!');
     expect(getClearCallout(2, Number.NaN)?.quip).toBeTruthy();
     expect(getClearCallout(2, 5)?.quip).toBeTruthy();
+  });
+});
+
+describe('getNewAchievements', () => {
+  const base = { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+
+  it('awards nothing for a fresh run', () => {
+    expect(getNewAchievements(base, new Set())).toEqual([]);
+  });
+
+  it('awards each milestone when its threshold is reached', () => {
+    const ids = (patch: Partial<typeof base>) => getNewAchievements({ ...base, ...patch }, new Set()).map((a) => a.id);
+    expect(ids({ lines: 1 })).toEqual(['first-blood']);
+    expect(ids({ tetrises: 1, lines: 4 })).toContain('tetris-time');
+    expect(ids({ holds: 5 })).toEqual(['hold-hoarder']);
+    expect(ids({ hardDrops: 10 })).toEqual(['gravity-fan']);
+    expect(ids({ pauses: 3 })).toEqual(['coffee-break']);
+    expect(ids({ level: 5 })).toEqual(['speed-demon']);
+    expect(ids({ score: 10000 })).toEqual(['five-digits']);
+  });
+
+  it('never awards an already unlocked achievement twice', () => {
+    const result = getNewAchievements({ ...base, lines: 10 }, new Set(['first-blood']));
+    expect(result.map((a) => a.id)).toEqual(['line-collector']);
   });
 });
