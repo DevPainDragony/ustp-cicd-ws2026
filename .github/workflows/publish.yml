@@ -106,7 +106,6 @@ jobs:
           with open('dist/coverage-badge.json', 'w') as file:
               json.dump(badge, file)
           PY
-              'messa
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
