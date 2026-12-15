@@ -1,0 +1,5 @@
+paths:
+  .github/workflows/daily-game-developer.lock.yml:
+    ignore:
+      - 'unexpected key "cache-mode" for "job" section'
+      - 'unexpected key "queue" for "concurrency" section'
