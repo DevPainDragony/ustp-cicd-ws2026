@@ -3,6 +3,7 @@ import {
   COLUMNS,
   ROWS,
   SHAPES,
+  advanceKonami,
   createBoard,
   createPiece,
   getClearCallout,
@@ -80,9 +81,11 @@ let toastTimer = 0;
 let stats = freshStats();
 let unlocked = new Set<string>();
 let toastQueue: Achievement[] = [];
+let konamiProgress = 0;
+let discoTimer = 0;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0 };
 }
 
 function checkAchievements(): void {
@@ -121,6 +124,19 @@ function resetAchievements(): void {
   stats = freshStats();
   toast.hidden = true;
   toast.classList.remove('animate');
+}
+
+function startDisco(): void {
+  boardFrame.classList.add('disco');
+  clearTimeout(discoTimer);
+  discoTimer = window.setTimeout(stopDisco, 10000);
+  stats.cheats = (stats.cheats ?? 0) + 1;
+  checkAchievements();
+}
+
+function stopDisco(): void {
+  clearTimeout(discoTimer);
+  boardFrame.classList.remove('disco');
 }
 
 function refillBag(): void {
@@ -311,6 +327,8 @@ function togglePause(): void {
 
 function restart(): void {
   hideCallout();
+  stopDisco();
+  konamiProgress = 0;
   resetAchievements();
   board = createBoard();
   bag = [];
@@ -420,6 +438,9 @@ function render(time: number): void {
 function handleKey(event: KeyboardEvent): void {
   const key = event.key.toLowerCase();
   if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup', ' '].includes(key)) event.preventDefault();
+  const step = advanceKonami(konamiProgress, key);
+  konamiProgress = step.progress;
+  if (step.completed && !gameOver) startDisco();
   if (key === 'p' || key === 'escape') { togglePause(); return; }
   if (paused || gameOver) {
     if (key === 'enter' && gameOver) restart();

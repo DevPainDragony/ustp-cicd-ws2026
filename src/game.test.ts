@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -165,5 +165,25 @@ describe('getNewAchievements', () => {
   it('never awards an already unlocked achievement twice', () => {
     const result = getNewAchievements({ ...base, lines: 10 }, new Set(['first-blood']));
     expect(result.map((a) => a.id)).toEqual(['line-collector']);
+  });
+});
+
+describe('advanceKonami', () => {
+  it('advances on the next correct key and ignores case', () => {
+    expect(advanceKonami(0, 'ArrowUp').progress).toBe(1);
+    expect(advanceKonami(1, 'arrowup').progress).toBe(2);
+    expect(advanceKonami(8, 'B').progress).toBe(9);
+  });
+
+  it('completes on the final key and resets progress', () => {
+    expect(advanceKonami(9, 'a').completed).toBe(true);
+    expect(advanceKonami(9, 'a').progress).toBe(0);
+    expect(advanceKonami(4, 'arrowleft').completed).toBe(false);
+  });
+
+  it('restarts on a wrong key but keeps a fresh first arrow', () => {
+    expect(advanceKonami(5, 'x').progress).toBe(0);
+    expect(advanceKonami(3, 'arrowup').progress).toBe(1);
+    expect(advanceKonami(-4, 'arrowup').progress).toBe(1);
   });
 });
