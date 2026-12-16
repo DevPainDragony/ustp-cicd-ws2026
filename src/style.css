@@ -177,7 +177,13 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   85% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(8px); }
 }
+@keyframes disco-spin {
+  from { filter: hue-rotate(0deg) saturate(1.6); }
+  to { filter: hue-rotate(360deg) saturate(1.6); }
+}
+.board-frame.disco canvas { animation: disco-spin 1.5s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
+  .board-frame.disco canvas { animation: none; filter: saturate(1.6); }
   .achievement-toast.animate { animation: none; }
   .clear-callout.animate { animation: none; }
   .board-frame.animate { animation: none; }

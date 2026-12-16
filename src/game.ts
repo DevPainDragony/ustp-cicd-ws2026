@@ -111,6 +111,7 @@ export type RunStats = {
   holds: number;
   hardDrops: number;
   pauses: number;
+  cheats?: number;
 };
 
 export type Achievement = { id: string; title: string; quip: string };
@@ -125,6 +126,7 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'coffee-break', title: 'Coffee Break', quip: 'Paused three times. The blocks are not going anywhere.', earned: (s) => s.pauses >= 3 },
   { id: 'line-collector', title: 'Line Collector', quip: 'Ten lines. Your stack is applauding quietly.', earned: (s) => s.lines >= 10 },
   { id: 'speed-demon', title: 'Speed Demon', quip: 'Level 5. The blocks are now falling with opinions.', earned: (s) => s.level >= 5 },
+  { id: 'old-school-cheater', title: 'Old-School Cheater', quip: 'Up, up, down, down... the blocks are unimpressed but groovy.', earned: (s) => (s.cheats ?? 0) >= 1 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 
@@ -132,4 +134,18 @@ export function getNewAchievements(stats: RunStats, unlocked: ReadonlySet<string
   return ACHIEVEMENT_RULES
     .filter((rule) => !unlocked.has(rule.id) && rule.earned(stats))
     .map(({ id, title, quip }) => ({ id, title, quip }));
+}
+
+const KONAMI_CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+
+export type KonamiStep = { progress: number; completed: boolean };
+
+export function advanceKonami(progress: number, key: string): KonamiStep {
+  const safeProgress = Number.isInteger(progress) && progress >= 0 && progress < KONAMI_CODE.length ? progress : 0;
+  const pressed = key.toLowerCase();
+  if (pressed === KONAMI_CODE[safeProgress]) {
+    const next = safeProgress + 1;
+    return next === KONAMI_CODE.length ? { progress: 0, completed: true } : { progress: next, completed: false };
+  }
+  return { progress: pressed === KONAMI_CODE[0] ? 1 : 0, completed: false };
 }
