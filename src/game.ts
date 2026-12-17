@@ -86,7 +86,7 @@ export function getGameOverMessage(score: number, lines: number, seed: number = 
   return { kicker: tier.kicker, title, copy };
 }
 
-export type ClearCallout = { label: string; quip: string; intensity: 1 | 2 | 3 | 4 };
+export type ClearCallout = { label: string; quip: string; intensity: 1 | 2 | 3 | 4 | 5 };
 
 const CLEAR_CALLOUTS: Record<1 | 2 | 3 | 4, { label: string; quips: string[] }> = {
   1: { label: 'SINGLE', quips: ['One down, a few gaps to go.', 'Baby steps count.', 'Tidy. Suspiciously tidy.'] },
@@ -103,6 +103,19 @@ export function getClearCallout(cleared: number, seed: number = Math.random()): 
   return { label: entry.label, quip: entry.quips[Math.floor(safeSeed * entry.quips.length)], intensity };
 }
 
+const PERFECT_CLEAR_QUIPS = ['The board is so clean you can see your reflection.', 'Marie Kondo is weeping with joy.', 'Not a single block left. Suspicious.'];
+
+export function getPerfectClearCallout(seed: number = Math.random()): ClearCallout {
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  return { label: 'PERFECT CLEAR!', quip: PERFECT_CLEAR_QUIPS[Math.floor(safeSeed * PERFECT_CLEAR_QUIPS.length)], intensity: 5 };
+}
+
+export function getPerfectClearBonus(cleared: number, remainingCells: number, level: number): number {
+  if (!Number.isInteger(cleared) || cleared < 1 || remainingCells !== 0) return 0;
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return 2000 * safeLevel;
+}
+
 export type RunStats = {
   score: number;
   lines: number;
@@ -112,6 +125,7 @@ export type RunStats = {
   hardDrops: number;
   pauses: number;
   cheats?: number;
+  perfectClears?: number;
 };
 
 export type Achievement = { id: string; title: string; quip: string };
@@ -127,6 +141,7 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'line-collector', title: 'Line Collector', quip: 'Ten lines. Your stack is applauding quietly.', earned: (s) => s.lines >= 10 },
   { id: 'speed-demon', title: 'Speed Demon', quip: 'Level 5. The blocks are now falling with opinions.', earned: (s) => s.level >= 5 },
   { id: 'old-school-cheater', title: 'Old-School Cheater', quip: 'Up, up, down, down... the blocks are unimpressed but groovy.', earned: (s) => (s.cheats ?? 0) >= 1 },
+  { id: 'spotless', title: 'Spotless', quip: 'A perfect clear. The janitor has nothing left to do.', earned: (s) => (s.perfectClears ?? 0) >= 1 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 

@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -185,5 +185,34 @@ describe('advanceKonami', () => {
     expect(advanceKonami(5, 'x').progress).toBe(0);
     expect(advanceKonami(3, 'arrowup').progress).toBe(1);
     expect(advanceKonami(-4, 'arrowup').progress).toBe(1);
+  });
+});
+
+describe('getPerfectClearBonus', () => {
+  it('rewards an empty board after a clear, scaled by level', () => {
+    expect(getPerfectClearBonus(1, 0, 1)).toBe(2000);
+    expect(getPerfectClearBonus(4, 0, 3)).toBe(6000);
+  });
+
+  it('gives nothing while blocks remain or nothing was cleared', () => {
+    expect(getPerfectClearBonus(2, 1, 1)).toBe(0);
+    expect(getPerfectClearBonus(0, 0, 1)).toBe(0);
+  });
+
+  it('treats invalid levels as level one', () => {
+    expect(getPerfectClearBonus(1, 0, 0)).toBe(2000);
+    expect(getPerfectClearBonus(1, 0, NaN)).toBe(2000);
+  });
+});
+
+describe('getPerfectClearCallout', () => {
+  it('announces a perfect clear at top intensity', () => {
+    expect(getPerfectClearCallout(0).label).toBe('PERFECT CLEAR!');
+    expect(getPerfectClearCallout(0).intensity).toBe(5);
+  });
+
+  it('picks different quips by seed and survives bad seeds', () => {
+    expect(getPerfectClearCallout(0.99).quip).toBe('Not a single block left. Suspicious.');
+    expect(getPerfectClearCallout(NaN).quip).toBe('The board is so clean you can see your reflection.');
   });
 });
