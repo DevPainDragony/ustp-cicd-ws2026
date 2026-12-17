@@ -148,9 +148,11 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
 .clear-callout[data-intensity="2"] strong { color: #63e6a4; }
 .clear-callout[data-intensity="3"] strong { color: #ffd166; font-size: 32px; }
 .clear-callout[data-intensity="4"] strong { color: #ff6b85; font-size: 38px; }
+.clear-callout[data-intensity="5"] strong { color: #fff3b0; font-size: 30px; text-shadow: 0 0 18px #ffd166, 0 0 34px #ff6b85; }
 .clear-callout.animate { animation: callout-pop 1.4s ease-out forwards; }
 .board-frame.animate[data-intensity="3"] { animation: board-shake .35s; }
 .board-frame.animate[data-intensity="4"] { animation: board-shake .55s; }
+.board-frame.animate[data-intensity="5"] { animation: board-shake .7s; box-shadow: 0 0 60px #ffd16699, 0 20px 70px #0006; }
 @keyframes callout-pop {
   0% { opacity: 0; transform: scale(.6) translateY(10px); }
   15% { opacity: 1; transform: scale(1.12) translateY(0); }

@@ -9,11 +9,14 @@ import {
   getClearCallout,
   getGameOverMessage,
   getNewAchievements,
+  getPerfectClearBonus,
+  getPerfectClearCallout,
   rotate
 } from './game';
 
 import type {
   Achievement,
+  ClearCallout,
   PieceType,
   Piece,
   RunStats
@@ -85,7 +88,7 @@ let konamiProgress = 0;
 let discoTimer = 0;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0 };
 }
 
 function checkAchievements(): void {
@@ -251,15 +254,23 @@ function lockPiece(): void {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     if (cleared >= 4) stats.tetrises += 1;
-    showCallout(cleared);
+    const remainingCells = board.reduce((total, row) => total + row.filter((cell) => cell !== null).length, 0);
+    const bonus = getPerfectClearBonus(cleared, remainingCells, level);
+    if (bonus > 0) {
+      score += bonus;
+      stats.perfectClears = (stats.perfectClears ?? 0) + 1;
+      showCallout(cleared, getPerfectClearCallout());
+    } else {
+      showCallout(cleared);
+    }
   }
   updateStats();
   checkAchievements();
   spawnNext();
 }
 
-function showCallout(cleared: number): void {
-  const result = getClearCallout(cleared);
+function showCallout(cleared: number, override?: ClearCallout): void {
+  const result = override ?? getClearCallout(cleared);
   if (!result) return;
   calloutLabel.textContent = result.label;
   calloutQuip.textContent = result.quip;
