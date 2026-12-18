@@ -7,11 +7,13 @@ import {
   createBoard,
   createPiece,
   getClearCallout,
+  getComboBonus,
   getGameOverMessage,
   getNewAchievements,
   getPerfectClearBonus,
   getPerfectClearCallout,
-  rotate
+  rotate,
+  withComboCallout
 } from './game';
 
 import type {
@@ -86,9 +88,10 @@ let unlocked = new Set<string>();
 let toastQueue: Achievement[] = [];
 let konamiProgress = 0;
 let discoTimer = 0;
+let combo = 0;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0 };
 }
 
 function checkAchievements(): void {
@@ -254,15 +257,21 @@ function lockPiece(): void {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     if (cleared >= 4) stats.tetrises += 1;
+    combo += 1;
+    stats.maxCombo = Math.max(stats.maxCombo ?? 0, combo);
+    const comboBonus = getComboBonus(combo, level);
+    score += comboBonus;
     const remainingCells = board.reduce((total, row) => total + row.filter((cell) => cell !== null).length, 0);
     const bonus = getPerfectClearBonus(cleared, remainingCells, level);
+    let result = getClearCallout(cleared);
     if (bonus > 0) {
       score += bonus;
       stats.perfectClears = (stats.perfectClears ?? 0) + 1;
-      showCallout(cleared, getPerfectClearCallout());
-    } else {
-      showCallout(cleared);
+      result = getPerfectClearCallout();
     }
+    if (result) showCallout(cleared, withComboCallout(result, combo, comboBonus));
+  } else {
+    combo = 0;
   }
   updateStats();
   checkAchievements();
@@ -340,6 +349,7 @@ function restart(): void {
   hideCallout();
   stopDisco();
   konamiProgress = 0;
+  combo = 0;
   resetAchievements();
   board = createBoard();
   bag = [];

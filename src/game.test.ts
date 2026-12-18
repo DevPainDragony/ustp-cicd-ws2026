@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES, withComboCallout } from './game';
 
 describe('createBoard', () => {
 
@@ -214,5 +214,46 @@ describe('getPerfectClearCallout', () => {
   it('picks different quips by seed and survives bad seeds', () => {
     expect(getPerfectClearCallout(0.99).quip).toBe('Not a single block left. Suspicious.');
     expect(getPerfectClearCallout(NaN).quip).toBe('The board is so clean you can see your reflection.');
+  });
+});
+
+describe('getComboBonus', () => {
+  it('only pays from the second consecutive clear, scaled by level', () => {
+    expect(getComboBonus(1, 1)).toBe(0);
+    expect(getComboBonus(2, 1)).toBe(50);
+    expect(getComboBonus(4, 3)).toBe(450);
+  });
+
+  it('ignores invalid combos and treats invalid levels as one', () => {
+    expect(getComboBonus(0, 1)).toBe(0);
+    expect(getComboBonus(2.5, 1)).toBe(0);
+    expect(getComboBonus(2, NaN)).toBe(50);
+  });
+});
+
+describe('withComboCallout', () => {
+  const single = { label: 'SINGLE', quip: 'Tidy.', intensity: 1 as const };
+
+  it('leaves the callout alone without a combo', () => {
+    expect(withComboCallout(single, 1, 0)).toBe(single);
+  });
+
+  it('adds the combo count and bonus while keeping label and intensity', () => {
+    const result = withComboCallout(single, 3, 100, 0);
+    expect(result.label).toBe('SINGLE');
+    expect(result.intensity).toBe(1);
+    expect(result.quip).toContain('COMBO x3 (+100)');
+  });
+
+  it('survives bad seeds', () => {
+    expect(withComboCallout(single, 2, 50, NaN).quip).toContain('COMBO x2');
+  });
+});
+
+describe('combo-chef achievement', () => {
+  it('unlocks at a four-clear combo', () => {
+    const base = { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+    expect(getNewAchievements({ ...base, maxCombo: 3 }, new Set()).map((a) => a.id)).not.toContain('combo-chef');
+    expect(getNewAchievements({ ...base, maxCombo: 4 }, new Set()).map((a) => a.id)).toContain('combo-chef');
   });
 });

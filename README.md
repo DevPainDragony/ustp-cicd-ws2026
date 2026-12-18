@@ -95,6 +95,10 @@ them into a combined pull request.
 | Pause / resume | P or Escape |
 | Restart after game over | Enter |
 
+**Combos:** clear lines with consecutive piece locks to build a combo.
+From the second clear in a row you earn `50 × (combo − 1) × level` bonus points.
+A piece that clears nothing resets the combo.
+
 On small screens, use the touch controls below the board.
 
 ## Technologies
