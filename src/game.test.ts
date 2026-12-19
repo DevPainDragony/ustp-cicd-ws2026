@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -214,5 +214,36 @@ describe('getPerfectClearCallout', () => {
   it('picks different quips by seed and survives bad seeds', () => {
     expect(getPerfectClearCallout(0.99).quip).toBe('Not a single block left. Suspicious.');
     expect(getPerfectClearCallout(NaN).quip).toBe('The board is so clean you can see your reflection.');
+  });
+});
+
+describe('getComboBonus', () => {
+  it('pays nothing for the first clear or invalid combos', () => {
+    expect(getComboBonus(0, 1)).toBe(0);
+    expect(getComboBonus(1, 5)).toBe(0);
+    expect(getComboBonus(2.5, 1)).toBe(0);
+  });
+
+  it('grows with the chain and scales by level', () => {
+    expect(getComboBonus(2, 1)).toBe(50);
+    expect(getComboBonus(4, 3)).toBe(450);
+    expect(getComboBonus(3, NaN)).toBe(100);
+  });
+});
+
+describe('getComboCallout', () => {
+  it('stays quiet for a lone clear or no clear', () => {
+    expect(getComboCallout(1, 1, 0)).toBeNull();
+    expect(getComboCallout(0, 3, 0)).toBeNull();
+  });
+
+  it('labels the chain and bumps intensity', () => {
+    expect(getComboCallout(2, 3, 0)?.label).toBe('DOUBLE · COMBO x3');
+    expect(getComboCallout(1, 2, 0)?.intensity).toBe(2);
+    expect(getComboCallout(4, 2, 0)?.intensity).toBe(4);
+  });
+
+  it('survives bad seeds', () => {
+    expect(getComboCallout(1, 2, NaN)?.quip).toBe('Back-to-back! The blocks cannot keep up.');
   });
 });
