@@ -116,6 +116,22 @@ export function getPerfectClearBonus(cleared: number, remainingCells: number, le
   return 2000 * safeLevel;
 }
 
+const COMBO_QUIPS = ['Back-to-back! The blocks cannot keep up.', 'The combo meter is blushing.', 'Do not stop now, the stack is scared.'];
+
+export function getComboBonus(combo: number, level: number): number {
+  if (!Number.isInteger(combo) || combo < 2) return 0;
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return 50 * (combo - 1) * safeLevel;
+}
+
+export function getComboCallout(cleared: number, combo: number, seed: number = Math.random()): ClearCallout | null {
+  const base = getClearCallout(cleared, seed);
+  if (!base || !Number.isInteger(combo) || combo < 2) return null;
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  const intensity = Math.min(base.intensity + 1, 4) as 2 | 3 | 4;
+  return { label: `${base.label} · COMBO x${combo}`, quip: COMBO_QUIPS[Math.floor(safeSeed * COMBO_QUIPS.length)], intensity };
+}
+
 export type RunStats = {
   score: number;
   lines: number;
@@ -126,6 +142,7 @@ export type RunStats = {
   pauses: number;
   cheats?: number;
   perfectClears?: number;
+  maxCombo?: number;
 };
 
 export type Achievement = { id: string; title: string; quip: string };
@@ -142,6 +159,7 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'speed-demon', title: 'Speed Demon', quip: 'Level 5. The blocks are now falling with opinions.', earned: (s) => s.level >= 5 },
   { id: 'old-school-cheater', title: 'Old-School Cheater', quip: 'Up, up, down, down... the blocks are unimpressed but groovy.', earned: (s) => (s.cheats ?? 0) >= 1 },
   { id: 'spotless', title: 'Spotless', quip: 'A perfect clear. The janitor has nothing left to do.', earned: (s) => (s.perfectClears ?? 0) >= 1 },
+  { id: 'combo-cooker', title: 'Combo Cooker', quip: 'Four clears in a row. The stack never saw it coming.', earned: (s) => (s.maxCombo ?? 0) >= 4 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 
