@@ -10,6 +10,7 @@ import {
   getComboBonus,
   getComboCallout,
   getGameOverMessage,
+  getLevelMood,
   getNewAchievements,
   getPerfectClearBonus,
   getPerfectClearCallout,
@@ -56,10 +57,12 @@ const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-q
 const toast = requireValue(document.querySelector<HTMLDivElement>('#achievement-toast'));
 const toastTitle = requireValue(document.querySelector<HTMLElement>('#achievement-title'));
 const toastQuip = requireValue(document.querySelector<HTMLElement>('#achievement-quip'));
+const toastBadge = requireValue(document.querySelector<HTMLElement>('.achievement-badge'));
 
 const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
 const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
 const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
+const levelMood = requireValue(document.querySelector<HTMLElement>('#level-mood'));
 const linesElement = requireValue(document.querySelector<HTMLElement>('#lines'));
 const holdStatus = requireValue(document.querySelector<HTMLElement>('#hold-status'));
 
@@ -113,6 +116,7 @@ function showNextToast(): void {
     toast.classList.remove('animate');
     return;
   }
+  toastBadge.textContent = next.icon ?? '🏆';
   toastTitle.textContent = next.title;
   toastQuip.textContent = next.quip;
   toast.hidden = false;
@@ -255,7 +259,9 @@ function lockPiece(): void {
   if (cleared > 0) {
     score += (rewards[cleared] ?? 800) * level;
     lines += cleared;
+    const previousLevel = level;
     level = Math.floor(lines / 10) + 1;
+    if (level > previousLevel) announceLevelUp();
     if (cleared >= 4) stats.tetrises += 1;
     combo += 1;
     stats.maxCombo = Math.max(stats.maxCombo ?? 0, combo);
@@ -275,6 +281,11 @@ function lockPiece(): void {
   updateStats();
   checkAchievements();
   spawnNext();
+}
+
+function announceLevelUp(): void {
+  const mood = getLevelMood(level);
+  toastQueue.push({ id: `level-${level}`, title: `Level ${level}: ${mood.title}`, quip: mood.quip, icon: '🚀' });
 }
 
 function showCallout(cleared: number, override?: ClearCallout): void {
@@ -323,6 +334,7 @@ function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
   levelElement.textContent = String(level).padStart(2, '0');
+  levelMood.textContent = getLevelMood(level).title.toUpperCase();
   linesElement.textContent = String(lines).padStart(2, '0');
 }
 

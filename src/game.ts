@@ -145,7 +145,7 @@ export type RunStats = {
   maxCombo?: number;
 };
 
-export type Achievement = { id: string; title: string; quip: string };
+export type Achievement = { id: string; title: string; quip: string; icon?: string };
 
 type AchievementRule = Achievement & { earned: (stats: RunStats) => boolean };
 
@@ -181,4 +181,22 @@ export function advanceKonami(progress: number, key: string): KonamiStep {
     return next === KONAMI_CODE.length ? { progress: 0, completed: true } : { progress: next, completed: false };
   }
   return { progress: pressed === KONAMI_CODE[0] ? 1 : 0, completed: false };
+}
+
+export type LevelMood = { title: string; quip: string };
+
+const LEVEL_MOODS: LevelMood[] = [
+  { title: 'Sunday Stroll', quip: 'The blocks are drifting down like feathers.' },
+  { title: 'Mildly Concerned', quip: 'The blocks have noticed you.' },
+  { title: 'Caffeinated', quip: 'Third coffee. The pieces feel it too.' },
+  { title: 'Sweaty Palms', quip: 'Your keyboard is warm. That is not normal.' },
+  { title: 'Gravity Has Opinions', quip: 'The blocks are now falling with intent.' },
+  { title: 'Hold My Juice Box', quip: 'Things are getting spicy.' },
+  { title: 'Blink And You Lose', quip: 'Please do not blink.' },
+  { title: 'Absolute Mayhem', quip: 'Nobody knows what is happening. Keep stacking.' }
+];
+
+export function getLevelMood(level: number): LevelMood {
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return LEVEL_MOODS[Math.min(safeLevel, LEVEL_MOODS.length) - 1];
 }
