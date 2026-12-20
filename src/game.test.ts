@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -245,5 +245,22 @@ describe('getComboCallout', () => {
 
   it('survives bad seeds', () => {
     expect(getComboCallout(1, 2, NaN)?.quip).toBe('Back-to-back! The blocks cannot keep up.');
+  });
+});
+
+describe('getLevelMood', () => {
+  it('names each level and starts calm', () => {
+    expect(getLevelMood(1).title).toBe('Sunday Stroll');
+    expect(getLevelMood(2).title).toBe('Mildly Concerned');
+  });
+
+  it('caps at the final mood for huge levels', () => {
+    expect(getLevelMood(99).title).toBe('Absolute Mayhem');
+  });
+
+  it('survives bad levels', () => {
+    expect(getLevelMood(NaN).title).toBe('Sunday Stroll');
+    expect(getLevelMood(-3).title).toBe('Sunday Stroll');
+    expect(getLevelMood(2.9).title).toBe('Mildly Concerned');
   });
 });

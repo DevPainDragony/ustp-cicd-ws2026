@@ -190,3 +190,4 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   .clear-callout.animate { animation: none; }
   .board-frame.animate { animation: none; }
 }
+.level-mood { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; color: #b78aff; font: 8px var(--mono); letter-spacing: 0.06em; }
