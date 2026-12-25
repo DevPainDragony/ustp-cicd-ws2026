@@ -1,0 +1,13 @@
+# Compatibility exceptions for the generated agentic workflow.
+# Do not apply these exceptions to manually written workflows.
+
+paths:
+  .github/workflows/daily-game-developer.lock.yml:
+    ignore:
+      # GitHub features not recognized by our Actionlint version.
+      - 'unexpected key "cache-mode" for "job" section'
+      - 'unexpected key "queue" for "concurrency" section'
+
+      # Documented GitHub job context properties.
+      - 'property "workflow_ref" is not defined in object type'
+      - 'property "workflow_sha" is not defined in object type'
