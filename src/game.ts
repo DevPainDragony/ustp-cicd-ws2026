@@ -200,3 +200,22 @@ export function getLevelMood(level: number): LevelMood {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   return LEVEL_MOODS[Math.min(safeLevel, LEVEL_MOODS.length) - 1];
 }
+
+export type BestScoreNote = { kicker: string; copy: string };
+
+const NEW_BEST_QUIPS = ['Your past self is shaking in its boots.', 'The old record has been escorted out of the building.', 'Screenshot this. Nobody will believe you.'];
+
+export function getBestScoreNote(score: number, previousBest: number, seed: number = Math.random()): BestScoreNote | null {
+  if (!Number.isFinite(score) || score <= 0) return null;
+  const safePrevious = Number.isFinite(previousBest) ? Math.max(0, previousBest) : 0;
+  if (score < safePrevious) return null;
+  if (score === safePrevious) {
+    return { kicker: 'TIED YOUR BEST', copy: 'Exactly your record. Either skill or déjà vu.' };
+  }
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  const quip = NEW_BEST_QUIPS[Math.floor(safeSeed * NEW_BEST_QUIPS.length)];
+  if (safePrevious === 0) {
+    return { kicker: 'FIRST SCORE ON THE BOARD', copy: `${score.toLocaleString('en-US')} points. The leaderboard has been born. ${quip}` };
+  }
+  return { kicker: 'NEW PERSONAL BEST', copy: `Beat your record by ${(score - safePrevious).toLocaleString('en-US')} points. ${quip}` };
+}

@@ -8,6 +8,7 @@ import {
   createPiece,
   getClearCallout,
   getComboBonus,
+  getBestScoreNote,
   getComboCallout,
   getGameOverMessage,
   getLevelMood,
@@ -314,10 +315,13 @@ function hideCallout(): void {
 
 function finishGame(): void {
   gameOver = true;
+  const previousBest = best;
   best = Math.max(best, score);
   try { localStorage.setItem('vector-blocks-best', String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
   const message = getGameOverMessage(score, lines);
-  showOverlay(message.kicker, message.title, message.copy, 'PLAY AGAIN', restart);
+  const bestNote = getBestScoreNote(score, previousBest);
+  const copy = bestNote ? `${bestNote.copy} ${message.copy}` : message.copy;
+  showOverlay(bestNote?.kicker ?? message.kicker, message.title, copy, 'PLAY AGAIN', restart);
   updateStats();
 }
 
