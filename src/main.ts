@@ -3,16 +3,23 @@ import {
   COLUMNS,
   ROWS,
   SHAPES,
+  advanceKonami,
   createBoard,
   createPiece,
   getClearCallout,
+  getComboBonus,
+  getComboCallout,
   getGameOverMessage,
+  getLevelMood,
   getNewAchievements,
+  getPerfectClearBonus,
+  getPerfectClearCallout,
   rotate
 } from './game';
 
 import type {
   Achievement,
+  ClearCallout,
   PieceType,
   Piece,
   RunStats
@@ -50,10 +57,12 @@ const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-q
 const toast = requireValue(document.querySelector<HTMLDivElement>('#achievement-toast'));
 const toastTitle = requireValue(document.querySelector<HTMLElement>('#achievement-title'));
 const toastQuip = requireValue(document.querySelector<HTMLElement>('#achievement-quip'));
+const toastBadge = requireValue(document.querySelector<HTMLElement>('.achievement-badge'));
 
 const scoreElement = requireValue(document.querySelector<HTMLElement>('#score'));
 const bestElement = requireValue(document.querySelector<HTMLElement>('#best'));
 const levelElement = requireValue(document.querySelector<HTMLElement>('#level'));
+const levelMood = requireValue(document.querySelector<HTMLElement>('#level-mood'));
 const linesElement = requireValue(document.querySelector<HTMLElement>('#lines'));
 const holdStatus = requireValue(document.querySelector<HTMLElement>('#hold-status'));
 
@@ -80,9 +89,12 @@ let toastTimer = 0;
 let stats = freshStats();
 let unlocked = new Set<string>();
 let toastQueue: Achievement[] = [];
+let konamiProgress = 0;
+let combo = 0;
+let discoTimer = 0;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0 };
 }
 
 function checkAchievements(): void {
@@ -104,6 +116,7 @@ function showNextToast(): void {
     toast.classList.remove('animate');
     return;
   }
+  toastBadge.textContent = next.icon ?? '🏆';
   toastTitle.textContent = next.title;
   toastQuip.textContent = next.quip;
   toast.hidden = false;
@@ -121,6 +134,19 @@ function resetAchievements(): void {
   stats = freshStats();
   toast.hidden = true;
   toast.classList.remove('animate');
+}
+
+function startDisco(): void {
+  boardFrame.classList.add('disco');
+  clearTimeout(discoTimer);
+  discoTimer = window.setTimeout(stopDisco, 10000);
+  stats.cheats = (stats.cheats ?? 0) + 1;
+  checkAchievements();
+}
+
+function stopDisco(): void {
+  clearTimeout(discoTimer);
+  boardFrame.classList.remove('disco');
 }
 
 function refillBag(): void {
@@ -233,17 +259,37 @@ function lockPiece(): void {
   if (cleared > 0) {
     score += (rewards[cleared] ?? 800) * level;
     lines += cleared;
+    const previousLevel = level;
     level = Math.floor(lines / 10) + 1;
+    if (level > previousLevel) announceLevelUp();
     if (cleared >= 4) stats.tetrises += 1;
-    showCallout(cleared);
+    combo += 1;
+    stats.maxCombo = Math.max(stats.maxCombo ?? 0, combo);
+    score += getComboBonus(combo, level);
+    const remainingCells = board.reduce((total, row) => total + row.filter((cell) => cell !== null).length, 0);
+    const bonus = getPerfectClearBonus(cleared, remainingCells, level);
+    if (bonus > 0) {
+      score += bonus;
+      stats.perfectClears = (stats.perfectClears ?? 0) + 1;
+      showCallout(cleared, getPerfectClearCallout());
+    } else {
+      showCallout(cleared, getComboCallout(cleared, combo) ?? undefined);
+    }
+  } else {
+    combo = 0;
   }
   updateStats();
   checkAchievements();
   spawnNext();
 }
 
-function showCallout(cleared: number): void {
-  const result = getClearCallout(cleared);
+function announceLevelUp(): void {
+  const mood = getLevelMood(level);
+  toastQueue.push({ id: `level-${level}`, title: `Level ${level}: ${mood.title}`, quip: mood.quip, icon: '🚀' });
+}
+
+function showCallout(cleared: number, override?: ClearCallout): void {
+  const result = override ?? getClearCallout(cleared);
   if (!result) return;
   calloutLabel.textContent = result.label;
   calloutQuip.textContent = result.quip;
@@ -288,6 +334,7 @@ function updateStats(): void {
   scoreElement.textContent = String(score).padStart(6, '0');
   bestElement.textContent = String(best).padStart(6, '0');
   levelElement.textContent = String(level).padStart(2, '0');
+  levelMood.textContent = getLevelMood(level).title.toUpperCase();
   linesElement.textContent = String(lines).padStart(2, '0');
 }
 
@@ -311,6 +358,9 @@ function togglePause(): void {
 
 function restart(): void {
   hideCallout();
+  stopDisco();
+  konamiProgress = 0;
+  combo = 0;
   resetAchievements();
   board = createBoard();
   bag = [];
@@ -420,6 +470,9 @@ function render(time: number): void {
 function handleKey(event: KeyboardEvent): void {
   const key = event.key.toLowerCase();
   if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup', ' '].includes(key)) event.preventDefault();
+  const step = advanceKonami(konamiProgress, key);
+  konamiProgress = step.progress;
+  if (step.completed && !gameOver) startDisco();
   if (key === 'p' || key === 'escape') { togglePause(); return; }
   if (paused || gameOver) {
     if (key === 'enter' && gameOver) restart();

@@ -86,7 +86,7 @@ export function getGameOverMessage(score: number, lines: number, seed: number = 
   return { kicker: tier.kicker, title, copy };
 }
 
-export type ClearCallout = { label: string; quip: string; intensity: 1 | 2 | 3 | 4 };
+export type ClearCallout = { label: string; quip: string; intensity: 1 | 2 | 3 | 4 | 5 };
 
 const CLEAR_CALLOUTS: Record<1 | 2 | 3 | 4, { label: string; quips: string[] }> = {
   1: { label: 'SINGLE', quips: ['One down, a few gaps to go.', 'Baby steps count.', 'Tidy. Suspiciously tidy.'] },
@@ -103,6 +103,35 @@ export function getClearCallout(cleared: number, seed: number = Math.random()): 
   return { label: entry.label, quip: entry.quips[Math.floor(safeSeed * entry.quips.length)], intensity };
 }
 
+const PERFECT_CLEAR_QUIPS = ['The board is so clean you can see your reflection.', 'Marie Kondo is weeping with joy.', 'Not a single block left. Suspicious.'];
+
+export function getPerfectClearCallout(seed: number = Math.random()): ClearCallout {
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  return { label: 'PERFECT CLEAR!', quip: PERFECT_CLEAR_QUIPS[Math.floor(safeSeed * PERFECT_CLEAR_QUIPS.length)], intensity: 5 };
+}
+
+export function getPerfectClearBonus(cleared: number, remainingCells: number, level: number): number {
+  if (!Number.isInteger(cleared) || cleared < 1 || remainingCells !== 0) return 0;
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return 2000 * safeLevel;
+}
+
+const COMBO_QUIPS = ['Back-to-back! The blocks cannot keep up.', 'The combo meter is blushing.', 'Do not stop now, the stack is scared.'];
+
+export function getComboBonus(combo: number, level: number): number {
+  if (!Number.isInteger(combo) || combo < 2) return 0;
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return 50 * (combo - 1) * safeLevel;
+}
+
+export function getComboCallout(cleared: number, combo: number, seed: number = Math.random()): ClearCallout | null {
+  const base = getClearCallout(cleared, seed);
+  if (!base || !Number.isInteger(combo) || combo < 2) return null;
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  const intensity = Math.min(base.intensity + 1, 4) as 2 | 3 | 4;
+  return { label: `${base.label} · COMBO x${combo}`, quip: COMBO_QUIPS[Math.floor(safeSeed * COMBO_QUIPS.length)], intensity };
+}
+
 export type RunStats = {
   score: number;
   lines: number;
@@ -111,9 +140,12 @@ export type RunStats = {
   holds: number;
   hardDrops: number;
   pauses: number;
+  cheats?: number;
+  perfectClears?: number;
+  maxCombo?: number;
 };
 
-export type Achievement = { id: string; title: string; quip: string };
+export type Achievement = { id: string; title: string; quip: string; icon?: string };
 
 type AchievementRule = Achievement & { earned: (stats: RunStats) => boolean };
 
@@ -125,6 +157,9 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'coffee-break', title: 'Coffee Break', quip: 'Paused three times. The blocks are not going anywhere.', earned: (s) => s.pauses >= 3 },
   { id: 'line-collector', title: 'Line Collector', quip: 'Ten lines. Your stack is applauding quietly.', earned: (s) => s.lines >= 10 },
   { id: 'speed-demon', title: 'Speed Demon', quip: 'Level 5. The blocks are now falling with opinions.', earned: (s) => s.level >= 5 },
+  { id: 'old-school-cheater', title: 'Old-School Cheater', quip: 'Up, up, down, down... the blocks are unimpressed but groovy.', earned: (s) => (s.cheats ?? 0) >= 1 },
+  { id: 'spotless', title: 'Spotless', quip: 'A perfect clear. The janitor has nothing left to do.', earned: (s) => (s.perfectClears ?? 0) >= 1 },
+  { id: 'combo-cooker', title: 'Combo Cooker', quip: 'Four clears in a row. The stack never saw it coming.', earned: (s) => (s.maxCombo ?? 0) >= 4 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 
@@ -132,4 +167,36 @@ export function getNewAchievements(stats: RunStats, unlocked: ReadonlySet<string
   return ACHIEVEMENT_RULES
     .filter((rule) => !unlocked.has(rule.id) && rule.earned(stats))
     .map(({ id, title, quip }) => ({ id, title, quip }));
+}
+
+const KONAMI_CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+
+export type KonamiStep = { progress: number; completed: boolean };
+
+export function advanceKonami(progress: number, key: string): KonamiStep {
+  const safeProgress = Number.isInteger(progress) && progress >= 0 && progress < KONAMI_CODE.length ? progress : 0;
+  const pressed = key.toLowerCase();
+  if (pressed === KONAMI_CODE[safeProgress]) {
+    const next = safeProgress + 1;
+    return next === KONAMI_CODE.length ? { progress: 0, completed: true } : { progress: next, completed: false };
+  }
+  return { progress: pressed === KONAMI_CODE[0] ? 1 : 0, completed: false };
+}
+
+export type LevelMood = { title: string; quip: string };
+
+const LEVEL_MOODS: LevelMood[] = [
+  { title: 'Sunday Stroll', quip: 'The blocks are drifting down like feathers.' },
+  { title: 'Mildly Concerned', quip: 'The blocks have noticed you.' },
+  { title: 'Caffeinated', quip: 'Third coffee. The pieces feel it too.' },
+  { title: 'Sweaty Palms', quip: 'Your keyboard is warm. That is not normal.' },
+  { title: 'Gravity Has Opinions', quip: 'The blocks are now falling with intent.' },
+  { title: 'Hold My Juice Box', quip: 'Things are getting spicy.' },
+  { title: 'Blink And You Lose', quip: 'Please do not blink.' },
+  { title: 'Absolute Mayhem', quip: 'Nobody knows what is happening. Keep stacking.' }
+];
+
+export function getLevelMood(level: number): LevelMood {
+  const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return LEVEL_MOODS[Math.min(safeLevel, LEVEL_MOODS.length) - 1];
 }

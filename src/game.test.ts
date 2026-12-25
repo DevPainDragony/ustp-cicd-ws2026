@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { createBoard, createPiece, getClearCallout, getGameOverMessage, getNewAchievements, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -165,5 +165,102 @@ describe('getNewAchievements', () => {
   it('never awards an already unlocked achievement twice', () => {
     const result = getNewAchievements({ ...base, lines: 10 }, new Set(['first-blood']));
     expect(result.map((a) => a.id)).toEqual(['line-collector']);
+  });
+});
+
+describe('advanceKonami', () => {
+  it('advances on the next correct key and ignores case', () => {
+    expect(advanceKonami(0, 'ArrowUp').progress).toBe(1);
+    expect(advanceKonami(1, 'arrowup').progress).toBe(2);
+    expect(advanceKonami(8, 'B').progress).toBe(9);
+  });
+
+  it('completes on the final key and resets progress', () => {
+    expect(advanceKonami(9, 'a').completed).toBe(true);
+    expect(advanceKonami(9, 'a').progress).toBe(0);
+    expect(advanceKonami(4, 'arrowleft').completed).toBe(false);
+  });
+
+  it('restarts on a wrong key but keeps a fresh first arrow', () => {
+    expect(advanceKonami(5, 'x').progress).toBe(0);
+    expect(advanceKonami(3, 'arrowup').progress).toBe(1);
+    expect(advanceKonami(-4, 'arrowup').progress).toBe(1);
+  });
+});
+
+describe('getPerfectClearBonus', () => {
+  it('rewards an empty board after a clear, scaled by level', () => {
+    expect(getPerfectClearBonus(1, 0, 1)).toBe(2000);
+    expect(getPerfectClearBonus(4, 0, 3)).toBe(6000);
+  });
+
+  it('gives nothing while blocks remain or nothing was cleared', () => {
+    expect(getPerfectClearBonus(2, 1, 1)).toBe(0);
+    expect(getPerfectClearBonus(0, 0, 1)).toBe(0);
+  });
+
+  it('treats invalid levels as level one', () => {
+    expect(getPerfectClearBonus(1, 0, 0)).toBe(2000);
+    expect(getPerfectClearBonus(1, 0, NaN)).toBe(2000);
+  });
+});
+
+describe('getPerfectClearCallout', () => {
+  it('announces a perfect clear at top intensity', () => {
+    expect(getPerfectClearCallout(0).label).toBe('PERFECT CLEAR!');
+    expect(getPerfectClearCallout(0).intensity).toBe(5);
+  });
+
+  it('picks different quips by seed and survives bad seeds', () => {
+    expect(getPerfectClearCallout(0.99).quip).toBe('Not a single block left. Suspicious.');
+    expect(getPerfectClearCallout(NaN).quip).toBe('The board is so clean you can see your reflection.');
+  });
+});
+
+describe('getComboBonus', () => {
+  it('pays nothing for the first clear or invalid combos', () => {
+    expect(getComboBonus(0, 1)).toBe(0);
+    expect(getComboBonus(1, 5)).toBe(0);
+    expect(getComboBonus(2.5, 1)).toBe(0);
+  });
+
+  it('grows with the chain and scales by level', () => {
+    expect(getComboBonus(2, 1)).toBe(50);
+    expect(getComboBonus(4, 3)).toBe(450);
+    expect(getComboBonus(3, NaN)).toBe(100);
+  });
+});
+
+describe('getComboCallout', () => {
+  it('stays quiet for a lone clear or no clear', () => {
+    expect(getComboCallout(1, 1, 0)).toBeNull();
+    expect(getComboCallout(0, 3, 0)).toBeNull();
+  });
+
+  it('labels the chain and bumps intensity', () => {
+    expect(getComboCallout(2, 3, 0)?.label).toBe('DOUBLE · COMBO x3');
+    expect(getComboCallout(1, 2, 0)?.intensity).toBe(2);
+    expect(getComboCallout(4, 2, 0)?.intensity).toBe(4);
+  });
+
+  it('survives bad seeds', () => {
+    expect(getComboCallout(1, 2, NaN)?.quip).toBe('Back-to-back! The blocks cannot keep up.');
+  });
+});
+
+describe('getLevelMood', () => {
+  it('names each level and starts calm', () => {
+    expect(getLevelMood(1).title).toBe('Sunday Stroll');
+    expect(getLevelMood(2).title).toBe('Mildly Concerned');
+  });
+
+  it('caps at the final mood for huge levels', () => {
+    expect(getLevelMood(99).title).toBe('Absolute Mayhem');
+  });
+
+  it('survives bad levels', () => {
+    expect(getLevelMood(NaN).title).toBe('Sunday Stroll');
+    expect(getLevelMood(-3).title).toBe('Sunday Stroll');
+    expect(getLevelMood(2.9).title).toBe('Mildly Concerned');
   });
 });

@@ -148,9 +148,11 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
 .clear-callout[data-intensity="2"] strong { color: #63e6a4; }
 .clear-callout[data-intensity="3"] strong { color: #ffd166; font-size: 32px; }
 .clear-callout[data-intensity="4"] strong { color: #ff6b85; font-size: 38px; }
+.clear-callout[data-intensity="5"] strong { color: #fff3b0; font-size: 30px; text-shadow: 0 0 18px #ffd166, 0 0 34px #ff6b85; }
 .clear-callout.animate { animation: callout-pop 1.4s ease-out forwards; }
 .board-frame.animate[data-intensity="3"] { animation: board-shake .35s; }
 .board-frame.animate[data-intensity="4"] { animation: board-shake .55s; }
+.board-frame.animate[data-intensity="5"] { animation: board-shake .7s; box-shadow: 0 0 60px #ffd16699, 0 20px 70px #0006; }
 @keyframes callout-pop {
   0% { opacity: 0; transform: scale(.6) translateY(10px); }
   15% { opacity: 1; transform: scale(1.12) translateY(0); }
@@ -177,8 +179,15 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   85% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(8px); }
 }
+@keyframes disco-spin {
+  from { filter: hue-rotate(0deg) saturate(1.6); }
+  to { filter: hue-rotate(360deg) saturate(1.6); }
+}
+.board-frame.disco canvas { animation: disco-spin 1.5s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
+  .board-frame.disco canvas { animation: none; filter: saturate(1.6); }
   .achievement-toast.animate { animation: none; }
   .clear-callout.animate { animation: none; }
   .board-frame.animate { animation: none; }
 }
+.level-mood { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; color: #b78aff; font: 8px var(--mono); letter-spacing: 0.06em; }
