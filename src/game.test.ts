@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -262,5 +262,33 @@ describe('getLevelMood', () => {
     expect(getLevelMood(NaN).title).toBe('Sunday Stroll');
     expect(getLevelMood(-3).title).toBe('Sunday Stroll');
     expect(getLevelMood(2.9).title).toBe('Mildly Concerned');
+  });
+});
+
+describe('getBestScoreNote', () => {
+  it('stays quiet for zero scores and non-records', () => {
+    expect(getBestScoreNote(0, 0, 0)).toBeNull();
+    expect(getBestScoreNote(400, 500, 0)).toBeNull();
+  });
+
+  it('celebrates the very first score', () => {
+    const note = getBestScoreNote(1200, 0, 0);
+    expect(note?.kicker).toBe('FIRST SCORE ON THE BOARD');
+    expect(note?.copy).toContain('1,200 points');
+  });
+
+  it('reports the margin of a new record', () => {
+    const note = getBestScoreNote(2500, 2000, 0);
+    expect(note?.kicker).toBe('NEW PERSONAL BEST');
+    expect(note?.copy).toContain('by 500 points');
+  });
+
+  it('acknowledges ties', () => {
+    expect(getBestScoreNote(700, 700, 0)?.kicker).toBe('TIED YOUR BEST');
+  });
+
+  it('survives bad inputs', () => {
+    expect(getBestScoreNote(NaN, 10, 0)).toBeNull();
+    expect(getBestScoreNote(50, NaN, NaN)?.kicker).toBe('FIRST SCORE ON THE BOARD');
   });
 });
