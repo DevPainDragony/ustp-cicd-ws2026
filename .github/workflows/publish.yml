@@ -114,6 +114,51 @@ jobs:
         with:
           path: dist/
 
+      # Check the selected build against the current main branch.
+      # Never deploy an outdated build over a newer release.
+      - name: Prevent stale deployment
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ steps.build-run.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Get the commit SHA belonging to the selected build.
+          BUILD_SHA=$(gh run view "$RUN_ID" \
+            --repo "$REPO" \
+            --json headSha \
+            --jq '.headSha')
+
+          # Get the latest commit SHA of main.
+          MAIN_SHA=$(gh api \
+            "repos/$REPO/git/ref/heads/main" \
+            --jq '.object.sha')
+
+          # Fail safely if either SHA is missing or invalid.
+          if [[ ! "$BUILD_SHA" =~ ^[0-9a-f]{40}$ ||
+                ! "$MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Unable to verify deployment freshness."
+            exit 1
+          fi
+
+          echo "Build SHA: $BUILD_SHA"
+          echo "Main SHA:  $MAIN_SHA"
+
+          # Skip outdated builds without reporting an error.
+          if [[ "$BUILD_SHA" != "$MAIN_SHA" ]]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Deployment skipped: build is outdated." \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Deployment approved: build is current." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Only deploy when the freshness check has passed.
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.freshness.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
