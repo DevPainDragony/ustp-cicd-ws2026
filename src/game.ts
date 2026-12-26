@@ -219,3 +219,18 @@ export function getBestScoreNote(score: number, previousBest: number, seed: numb
   }
   return { kicker: 'NEW PERSONAL BEST', copy: `Beat your record by ${(score - safePrevious).toLocaleString('en-US')} points. ${quip}` };
 }
+
+export type AwayNote = { kicker: string; title: string; copy: string };
+
+const AWAY_NOTES: { title: string; copy: string }[] = [
+  { title: 'Where did you go?', copy: 'The blocks paused out of politeness. They are judging you quietly.' },
+  { title: 'Tab-hopping detected.', copy: 'Whatever you are reading, the stack was more interesting.' },
+  { title: 'We froze time for you.', copy: 'The pieces are holding very still. Do not make it weird.' },
+  { title: 'Gone for a snack?', copy: 'Fair. The stack will be here, pretending it did not move.' }
+];
+
+export function getAwayNote(seed: number = Math.random()): AwayNote {
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  const note = AWAY_NOTES[Math.floor(safeSeed * AWAY_NOTES.length)];
+  return { kicker: 'AUTO-PAUSED', ...note };
+}
