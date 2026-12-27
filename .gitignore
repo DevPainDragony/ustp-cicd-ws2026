@@ -16,3 +16,6 @@ test-results/
 .env
 .env.*
 !.env.example
+
+# Generated performance measurement results
+benchmark-results/
