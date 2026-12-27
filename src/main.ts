@@ -1,4 +1,5 @@
 import './style.css';
+import { FrameMonitor } from './frame-monitor';
 import {
   COLUMNS,
   ROWS,
@@ -27,6 +28,14 @@ import type {
 } from './game';
 const CELL = 30;
 
+
+// Enable performance monitoring only when requested.
+const performanceEnabled =
+  new URLSearchParams(window.location.search).get('perf') === '1';
+
+const frameMonitor = performanceEnabled
+  ? new FrameMonitor()
+  : null;
 
 const COLORS: Record<PieceType, [string, string]> = {
   I: ['#39d8ef', '#1199c4'], O: ['#ffd166', '#e89a35'], T: ['#b78aff', '#8053d6'],
@@ -458,16 +467,41 @@ function drawPreview(ctx: CanvasRenderingContext2D, types: (PieceType | null)[],
 }
 
 function render(time: number): void {
+  // Existing game update logic.
   if (!paused && !gameOver) {
     const interval = Math.max(90, 800 - (level - 1) * 65);
+
     if (time - lastDrop >= interval) {
       if (!move(0, 1)) lockPiece();
       lastDrop = time;
     }
   }
+
+  // Only measure visible and active gameplay.
+  const measuring =
+    frameMonitor !== null &&
+    !paused &&
+    !gameOver &&
+    !document.hidden;
+
+  const drawStart = measuring ? performance.now() : 0;
+
+  // Existing canvas rendering.
   drawBoard();
   drawPreview(holdContext, [held], 1);
   drawPreview(nextContext, upcoming.slice(0, 5), 5);
+
+  // Record performance without modifying the game logic.
+  if (frameMonitor) {
+    if (measuring) {
+      const drawDuration = performance.now() - drawStart;
+
+      frameMonitor.record(time, drawDuration);
+    } else {
+      frameMonitor.reset();
+    }
+  }
+
   animationFrame = requestAnimationFrame(render);
 }
 
@@ -493,6 +527,11 @@ function handleKey(event: KeyboardEvent): void {
 }
 
 window.addEventListener('keydown', handleKey);
+// Discard incomplete samples when switching browser tabs.
+document.addEventListener('visibilitychange', () => {
+  frameMonitor?.reset();
+});
+
 document.querySelector('#restart-button')?.addEventListener('click', restart);
 document.querySelector('[data-action="left"]')?.addEventListener('click', () => move(-1, 0));
 document.querySelector('[data-action="right"]')?.addEventListener('click', () => move(1, 0));
