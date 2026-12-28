@@ -1,7 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+/* Self-hosted fonts bundled with the application.
+   No external font requests are required at runtime. */
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';
+@import '@fontsource-variable/space-grotesk';
 
 :root {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk Variable', sans-serif;
   color: #eff2f8;
   background: #090b12;
   font-synthesis: none;
