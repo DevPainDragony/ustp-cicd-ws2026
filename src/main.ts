@@ -7,6 +7,7 @@ import {
   advanceKonami,
   createBoard,
   createPiece,
+  getAwayNote,
   getClearCallout,
   getComboBonus,
   getBestScoreNote,
@@ -369,6 +370,13 @@ function togglePause(): void {
   lastDrop = performance.now();
 }
 
+function autoPause(): void {
+  if (!document.hidden || paused || gameOver) return;
+  paused = true;
+  const note = getAwayNote();
+  showOverlay(note.kicker, note.title, note.copy, 'RESUME GAME', togglePause);
+}
+
 function restart(): void {
   hideCallout();
   stopDisco();
@@ -527,6 +535,7 @@ function handleKey(event: KeyboardEvent): void {
 }
 
 window.addEventListener('keydown', handleKey);
+document.addEventListener('visibilitychange', autoPause);
 // Discard incomplete samples when switching browser tabs.
 document.addEventListener('visibilitychange', () => {
   frameMonitor?.reset();

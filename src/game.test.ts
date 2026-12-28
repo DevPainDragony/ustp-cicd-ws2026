@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, getAwayNote, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -290,5 +290,20 @@ describe('getBestScoreNote', () => {
   it('survives bad inputs', () => {
     expect(getBestScoreNote(NaN, 10, 0)).toBeNull();
     expect(getBestScoreNote(50, NaN, NaN)?.kicker).toBe('FIRST SCORE ON THE BOARD');
+  });
+});
+
+describe('getAwayNote', () => {
+  it('always labels the overlay as an auto-pause', () => {
+    expect(getAwayNote(0).kicker).toBe('AUTO-PAUSED');
+  });
+
+  it('picks different quips across the seed range', () => {
+    expect(getAwayNote(0).title).not.toBe(getAwayNote(0.99).title);
+  });
+
+  it('survives bad seeds', () => {
+    expect(getAwayNote(NaN).title).toBe(getAwayNote(0).title);
+    expect(getAwayNote(5).title).toBe(getAwayNote(0.999999).title);
   });
 });
