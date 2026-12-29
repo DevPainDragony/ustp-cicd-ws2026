@@ -143,6 +143,7 @@ export type RunStats = {
   cheats?: number;
   perfectClears?: number;
   maxCombo?: number;
+  dangerEscapes?: number;
 };
 
 export type Achievement = { id: string; title: string; quip: string; icon?: string };
@@ -160,6 +161,7 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'old-school-cheater', title: 'Old-School Cheater', quip: 'Up, up, down, down... the blocks are unimpressed but groovy.', earned: (s) => (s.cheats ?? 0) >= 1 },
   { id: 'spotless', title: 'Spotless', quip: 'A perfect clear. The janitor has nothing left to do.', earned: (s) => (s.perfectClears ?? 0) >= 1 },
   { id: 'combo-cooker', title: 'Combo Cooker', quip: 'Four clears in a row. The stack never saw it coming.', earned: (s) => (s.maxCombo ?? 0) >= 4 },
+  { id: 'close-call', title: 'Close Call', quip: 'You escaped the danger zone. Your heart rate would like a word.', earned: (s) => (s.dangerEscapes ?? 0) >= 1 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 
@@ -233,4 +235,24 @@ export function getAwayNote(seed: number = Math.random()): AwayNote {
   const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
   const note = AWAY_NOTES[Math.floor(safeSeed * AWAY_NOTES.length)];
   return { kicker: 'AUTO-PAUSED', ...note };
+}
+
+export const DANGER_HEIGHT = 16;
+
+export type DangerNote = { label: string; quip: string; critical: boolean };
+
+export function getStackHeight(board: ReadonlyArray<ReadonlyArray<unknown>>): number {
+  const top = board.findIndex((row) => row.some((cell) => cell !== null));
+  return top === -1 ? 0 : board.length - top;
+}
+
+const DANGER_QUIPS = ['The ceiling is getting friendly.', 'Your stack is now a skyscraper. Zoning laws apply.', 'The blocks can see the exit. It is the top.'];
+const CRITICAL_QUIPS = ['Do not look up. Just do not.', 'One more piece and the stack files for divorce.', 'This is fine. This is fine. This is fine.'];
+
+export function getDangerNote(height: number, seed: number = Math.random()): DangerNote | null {
+  if (!Number.isFinite(height) || height < DANGER_HEIGHT) return null;
+  const critical = height >= DANGER_HEIGHT + 2;
+  const quips = critical ? CRITICAL_QUIPS : DANGER_QUIPS;
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  return { label: critical ? 'CRITICAL STACK' : 'DANGER ZONE', quip: quips[Math.floor(safeSeed * quips.length)], critical };
 }

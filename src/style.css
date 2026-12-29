@@ -188,6 +188,19 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   to { filter: hue-rotate(360deg) saturate(1.6); }
 }
 .board-frame.disco canvas { animation: disco-spin 1.5s linear infinite; }
+.danger-banner { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: grid; gap: 2px; padding: 6px 10px; text-align: center; pointer-events: none; background: linear-gradient(#3a0a14ee, #3a0a1400); }
+.danger-banner[hidden] { display: none; }
+.danger-banner strong { color: #ff6b85; font: 700 11px var(--mono); letter-spacing: .14em; }
+.danger-banner span { color: #ffd0d8; font: 9px var(--mono); }
+.board-frame.danger { box-shadow: 0 0 28px #ff6b8555, 0 20px 70px #0006; animation: danger-pulse 1.2s ease-in-out infinite; }
+.board-frame.critical { animation-duration: .6s; }
+@keyframes danger-pulse {
+  0%, 100% { box-shadow: 0 0 14px #ff6b8533, 0 20px 70px #0006; }
+  50% { box-shadow: 0 0 40px #ff6b85aa, 0 20px 70px #0006; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-frame.danger { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .board-frame.disco canvas { animation: none; filter: saturate(1.6); }
   .achievement-toast.animate { animation: none; }

@@ -8,6 +8,8 @@ import {
   createBoard,
   createPiece,
   getAwayNote,
+  getDangerNote,
+  getStackHeight,
   getClearCallout,
   getComboBonus,
   getBestScoreNote,
@@ -65,6 +67,10 @@ const callout = requireValue(document.querySelector<HTMLDivElement>('#callout'))
 const calloutLabel = requireValue(document.querySelector<HTMLElement>('#callout-label'));
 const calloutQuip = requireValue(document.querySelector<HTMLElement>('#callout-quip'));
 
+const dangerBanner = requireValue(document.querySelector<HTMLDivElement>('#danger-banner'));
+const dangerLabel = requireValue(document.querySelector<HTMLElement>('#danger-label'));
+const dangerQuip = requireValue(document.querySelector<HTMLElement>('#danger-quip'));
+
 const toast = requireValue(document.querySelector<HTMLDivElement>('#achievement-toast'));
 const toastTitle = requireValue(document.querySelector<HTMLElement>('#achievement-title'));
 const toastQuip = requireValue(document.querySelector<HTMLElement>('#achievement-quip'));
@@ -103,9 +109,10 @@ let toastQueue: Achievement[] = [];
 let konamiProgress = 0;
 let combo = 0;
 let discoTimer = 0;
+let inDanger = false;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0, dangerEscapes: 0 };
 }
 
 function checkAchievements(): void {
@@ -290,8 +297,30 @@ function lockPiece(): void {
     combo = 0;
   }
   updateStats();
+  updateDanger();
   checkAchievements();
   spawnNext();
+}
+
+function updateDanger(): void {
+  const note = getDangerNote(getStackHeight(board));
+  if (note) {
+    dangerLabel.textContent = note.label;
+    dangerQuip.textContent = note.quip;
+    dangerBanner.hidden = false;
+    boardFrame.classList.add('danger');
+    boardFrame.classList.toggle('critical', note.critical);
+    inDanger = true;
+  } else {
+    if (inDanger) stats.dangerEscapes = (stats.dangerEscapes ?? 0) + 1;
+    clearDanger();
+  }
+}
+
+function clearDanger(): void {
+  inDanger = false;
+  dangerBanner.hidden = true;
+  boardFrame.classList.remove('danger', 'critical');
 }
 
 function announceLevelUp(): void {
@@ -325,6 +354,7 @@ function hideCallout(): void {
 
 function finishGame(): void {
   gameOver = true;
+  clearDanger();
   const previousBest = best;
   best = Math.max(best, score);
   try { localStorage.setItem('vector-blocks-best', String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
@@ -380,6 +410,7 @@ function autoPause(): void {
 function restart(): void {
   hideCallout();
   stopDisco();
+  clearDanger();
   konamiProgress = 0;
   combo = 0;
   resetAchievements();
