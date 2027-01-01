@@ -164,6 +164,23 @@ class CostAnalysisTests(unittest.TestCase):
             self.assertEqual(
                 len(costs.load_reports(root)), 2
             )
+    def test_min_max_cost(self):
+        first = make_report(1)
+        second = make_report(2)
+
+        second["agent"] = make_phase("20.5")
+
+        result = costs.analyze([first, second])
+
+        self.assertEqual(
+            Decimal(result["min_complete_run_usd"]),
+            Decimal("0.13"),
+        )
+
+        self.assertEqual(
+            Decimal(result["max_complete_run_usd"]),
+            Decimal("0.21"),
+        )
 
 
 if __name__ == "__main__":

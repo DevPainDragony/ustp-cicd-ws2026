@@ -150,18 +150,22 @@ def analyze(reports):
         "complete_reports": len(complete_costs),
         "known_total_cost_usd": to_usd(total),
         "average_complete_run_usd": (
-            estimate_usd(average) if average is not None else None
+            estimate_usd(average)
+            if average is not None else None
+        ),
+        "min_complete_run_usd": (
+            to_usd(min(complete_costs))
+            if complete_costs else None
+        ),
+        "max_complete_run_usd": (
+            to_usd(max(complete_costs))
+            if complete_costs else None
         ),
         "forecast_30_runs_usd": (
             estimate_usd(average * 30)
             if average is not None else None
         ),
-        "max_complete_run_usd": (
-            to_usd(max(complete_costs)) if complete_costs else None
-        ),
-        "forecast_30_runs_usd": (
-            to_usd(average * 30) if average is not None else None
-        ),
+
         "monthly": [
             {
                 "month": month,
