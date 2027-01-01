@@ -1,0 +1,167 @@
+:root {
+  color-scheme: dark;
+  --background: #090b12;
+  --panel: #141825;
+  --border: #303342;
+  --text: #eff2f8;
+  --muted: #9299ac;
+  --accent: #b78aff;
+  --positive: #63e6a4;
+
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 5%;
+  border-bottom: 1px solid var(--border);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: bold;
+  letter-spacing: 3px;
+  font-size: 13px;
+}
+
+span {
+  color: var(--accent);
+}
+
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 42px 24px;
+}
+
+h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: -2px;
+  margin-bottom: 8px;
+}
+
+h2 {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+strong {
+  display: block;
+  font-size: 30px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+p {
+  font-size: 14px;
+}
+
+.muted,
+.card p,
+footer {
+  color: var(--muted);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.section {
+  margin-top: 24px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+select {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--text);
+}
+
+.feature {
+  border-left: 2px solid var(--accent);
+  padding: 4px 18px;
+  margin: 20px 0;
+}
+
+.feature h3 {
+  font-size: 16px;
+  margin: 8px 0;
+}
+
+.feature h3 a {
+  color: var(--text);
+}
+
+.bar {
+  height: 12px;
+  background: var(--background);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.before {
+  background: var(--muted);
+}
+
+.after {
+  background: var(--positive);
+}
+
+.card .positive {
+  color: var(--positive);
+}
+
+footer {
+  text-align: center;
+  border-top: 1px solid var(--border);
+  padding: 24px;
+  font-size: 12px;
+}

@@ -19,3 +19,6 @@ test-results/
 
 # Generated performance measurement results
 benchmark-results/
+
+# Automatically generated dashboard data
+public/dashboard/data/*.json

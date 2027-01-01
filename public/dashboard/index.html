@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>VectorBlocks — Game Evolution</title>
+
+  <link rel="stylesheet" href="./dashboard.css">
+  <script src="./dashboard.js" defer></script>
+</head>
+
+<body>
+  <header>
+    <a class="brand" href="../">VECTOR<span>BLOCKS</span></a>
+    <a href="../">Back to game →</a>
+  </header>
+
+  <main>
+    <h1>Game <span>Evolution.</span></h1>
+    <p class="muted">
+      Development, performance and AI usage.
+    </p>
+
+    <p id="status" role="status">Loading analytics...</p>
+
+    <section class="metrics" aria-label="Agent analytics">
+
+      <article class="card">
+        <h2>Workflow success</h2>
+        <strong id="success-rate">—</strong>
+        <p id="run-count"></p>
+      </article>
+
+      <article class="card">
+        <h2>Feature delivery</h2>
+        <strong id="delivery-rate">—</strong>
+        <p>Runs with linked pull requests</p>
+      </article>
+
+      <article class="card">
+        <h2>Merged bot PRs</h2>
+        <strong id="merged-count">—</strong>
+      </article>
+
+      <article class="card">
+        <h2>Average merge time</h2>
+        <strong id="merge-time">—</strong>
+      </article>
+
+      <article class="card">
+        <h2>Known AI usage value</h2>
+        <strong id="total-cost">—</strong>
+        <p>Estimated value, not invoice amount</p>
+      </article>
+
+      <article class="card">
+        <h2>Cost data coverage</h2>
+        <strong id="coverage">—</strong>
+      </article>
+
+      <article class="card">
+        <h2>Cost per covered feature</h2>
+        <strong id="feature-cost">—</strong>
+      </article>
+
+      <article class="card">
+        <h2>Cost without linked bot PRs</h2>
+        <strong id="unlinked-cost">—</strong>
+      </article>
+
+    </section>
+
+    <section class="card section">
+      <h2>Monthly AI usage</h2>
+      <div id="monthly-costs"></div>
+    </section>
+
+    <section class="card section">
+      <h2>Performance measurements</h2>
+      <p class="muted">
+        Historical measurements, not live monitoring.
+      </p>
+
+      <div class="metrics">
+        <article>
+          <h2>Frame rate</h2>
+          <strong>164.9 FPS</strong>
+          <p>Local browser measurement</p>
+        </article>
+
+        <article>
+          <h2>P99 frame time</h2>
+          <strong>6.2 ms</strong>
+        </article>
+      </div>
+
+      <h2>Median page load time</h2>
+
+      <p>Before font optimization — 179 ms</p>
+      <div class="bar">
+        <div class="before" style="width: 100%"></div>
+      </div>
+
+      <p>After font optimization — 114 ms</p>
+      <div class="bar">
+        <div class="after" style="width: 63.7%"></div>
+      </div>
+
+      <p class="positive">36.3% lower median load time.</p>
+      <p class="muted">Three measurements per configuration.</p>
+    </section>
+    <section class="card section">
+        <div class="section-header">
+            <h2>Game logic benchmarks</h2>
+
+            <select id="benchmark-filter"
+                    aria-label="Select benchmark run">
+            </select>
+        </div>
+
+        <p class="muted">
+            GitHub Actions runner measurements.
+            Results may vary between runners.
+        </p>
+
+        <div id="benchmarks" class="metrics"></div>
+    </section>
+    <section class="card section">
+      <div class="section-header">
+        <h2>Feature timeline</h2>
+
+        <select id="month-filter" aria-label="Filter by month">
+          <option value="all">All months</option>
+        </select>
+      </div>
+
+      <div id="features"></div>
+    </section>
+  </main>
+
+  <footer>
+    VectorBlocks · Autonomous game development
+  </footer>
+</body>
+</html>
