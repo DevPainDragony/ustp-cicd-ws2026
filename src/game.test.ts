@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, getAwayNote, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, rotate, SHAPES } from './game';
+import { advanceKonami, createBoard, getAwayNote, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getDangerNote, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, getStackHeight, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -305,5 +305,43 @@ describe('getAwayNote', () => {
   it('survives bad seeds', () => {
     expect(getAwayNote(NaN).title).toBe(getAwayNote(0).title);
     expect(getAwayNote(5).title).toBe(getAwayNote(0.999999).title);
+  });
+});
+
+describe('getStackHeight', () => {
+  it('is zero for an empty board', () => {
+    expect(getStackHeight(createBoard())).toBe(0);
+  });
+
+  it('measures from the highest block down to the floor', () => {
+    const board = createBoard();
+    board[19][0] = 'I';
+    expect(getStackHeight(board)).toBe(1);
+    board[4][3] = 'T';
+    expect(getStackHeight(board)).toBe(16);
+  });
+});
+
+describe('getDangerNote', () => {
+  it('stays quiet while the stack is safe', () => {
+    expect(getDangerNote(15, 0)).toBeNull();
+    expect(getDangerNote(NaN, 0)).toBeNull();
+  });
+
+  it('warns in the danger zone and escalates near the ceiling', () => {
+    expect(getDangerNote(16, 0)).toMatchObject({ label: 'DANGER ZONE', critical: false });
+    expect(getDangerNote(18, 0)).toMatchObject({ label: 'CRITICAL STACK', critical: true });
+  });
+
+  it('survives bad seeds', () => {
+    expect(getDangerNote(17, NaN)?.quip).toBe(getDangerNote(17, 0)?.quip);
+  });
+});
+
+describe('Close Call achievement', () => {
+  it('unlocks after escaping the danger zone once', () => {
+    const base = { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+    expect(getNewAchievements({ ...base, dangerEscapes: 1 }, new Set()).map((a) => a.id)).toEqual(['close-call']);
+    expect(getNewAchievements({ ...base, dangerEscapes: 0 }, new Set())).toEqual([]);
   });
 });
