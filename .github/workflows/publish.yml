@@ -8,6 +8,10 @@ on:
     types: [completed]
     branches: [main]
 
+  # Refresh analytics even on days without new game releases.
+  schedule:
+    - cron: '15 13 * * *'
+
 permissions:
   actions: read
   contents: read
@@ -17,15 +21,69 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 jobs:
-  publish:
+  analytics:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main' &&
       (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.head_repository.full_name == github.repository
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
       )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Read-only analytics job.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout trusted analytics scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Generate dashboard data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 -B .github/scripts/generate-dashboard-data.py \
+            --output-dir "$RUNNER_TEMP/dashboard-data"
+
+      - name: Upload dashboard data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dashboard-data
+          path: ${{ runner.temp }}/dashboard-data/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    needs: analytics
+
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      )
+
     runs-on: ubuntu-latest
 
     environment:
@@ -106,6 +164,12 @@ jobs:
           with open('dist/coverage-badge.json', 'w') as file:
               json.dump(badge, file)
           PY
+      # Add analytics to the existing build without rebuilding it.
+      - name: Download dashboard data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: dashboard-data
+          path: dist/dashboard/data/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
