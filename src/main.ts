@@ -101,7 +101,8 @@ let bag: PieceType[] = [];
 let upcoming: QueuedType[] = [];
 let blastMode = false;
 let pendingBlast = false;
-let drawCount = 0;
+// The initial active piece counts as the first draw.
+let drawCount = 1;
 let piecesLocked = 0;
 let active = createPiece(drawFromBag());
 let held: PieceType | null = null;
@@ -472,7 +473,7 @@ function restart(): void {
   board = createBoard();
   bag = [];
   upcoming = [];
-  drawCount = 0;
+  drawCount = 1;
   piecesLocked = 0;
   held = null;
   canHold = true;
