@@ -16,6 +16,13 @@ at USTP.
 
 [Play Tetris on GitHub Pages](https://devpaindragony.github.io/ustp-cicd-ws2026/)
 
+## Blast Mode
+
+Toggle **BLAST MODE** in the controls panel. Every 12th piece becomes a bomb
+that cannot be held; when it lands it blasts a diamond-shaped crater (radius 2)
+out of your stack for bonus points, but leaves holes behind. Blast Mode keeps
+its own best score.
+
 ## Developer instructions
 
 ### Prerequisites

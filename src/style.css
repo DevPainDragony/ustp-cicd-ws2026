@@ -208,3 +208,7 @@ kbd { min-width: 19px; height: 18px; display: inline-grid; place-items: center; 
   .board-frame.animate { animation: none; }
 }
 .level-mood { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; color: #b78aff; font: 8px var(--mono); letter-spacing: 0.06em; }
+.blast-toggle { width: 100%; margin-top: 8px; padding: 8px 6px; border: 1px solid #3a4258; border-radius: 6px; background: #121826; color: #aab3c5; font: 8px var(--mono); letter-spacing: .08em; cursor: pointer; }
+.blast-toggle:hover, .blast-toggle:focus-visible { color: #fff; border-color: #ffd166; }
+.blast-toggle[aria-pressed="true"] { color: #ffd166; border-color: #ff6b85; box-shadow: 0 0 12px #ff6b8544; }
+.board-frame.blast { outline: 1px dashed #ff6b8588; outline-offset: 3px; }
