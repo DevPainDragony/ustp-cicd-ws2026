@@ -248,10 +248,11 @@ async function initialize() {
       .then(renderEfficiency),
 
     loadJSON('./data/cost-analysis.json')
-      .then(renderCosts)
+      .then(renderCosts),
+
+    loadJSON('./data/benchmark-analysis.json')
+      .then(renderBenchmarkData)
   ]);
-  loadJSON('./data/benchmark-analysis.json')
-    .then(renderBenchmarkData);
 
   const failed = results.filter(
     result => result.status === 'rejected'

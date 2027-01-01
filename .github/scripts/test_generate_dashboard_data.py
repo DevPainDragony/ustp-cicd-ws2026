@@ -4,7 +4,7 @@ import json
 import unittest
 import zipfile
 from pathlib import Path
-
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name(
     "generate-dashboard-data.py"
@@ -47,6 +47,24 @@ class DashboardTests(unittest.TestCase):
                 }],
             }],
         }
+    def test_push_workflow_included(self):
+        run = {
+            "head_branch": "main",
+            "head_repository": {
+                "full_name": dashboard.REPO
+            },
+            "status": "completed",
+            "event": "push",
+        }
+
+        with patch.object(
+            dashboard,
+            "gh_json",
+            return_value={"workflow_runs": [run]},
+        ):
+            result = dashboard.workflow_runs("benchmark.yml")
+
+        self.assertEqual(result, [run])
 
     def make_archive(self, report, filename="report.json"):
         buffer = io.BytesIO()

@@ -7,6 +7,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 import math
+from unittest.mock import patch
 
 REPO = "DevPainDragony/ustp-cicd-ws2026"
 SCRIPT_DIR = Path(__file__).parent
@@ -63,7 +64,7 @@ def workflow_runs(filename):
         ) == REPO
         and run["status"] == "completed"
         and run["event"] in ("schedule", "workflow_dispatch",
-                             "workflow_run")
+                             "workflow_run", "push",)
     ]
 
 
