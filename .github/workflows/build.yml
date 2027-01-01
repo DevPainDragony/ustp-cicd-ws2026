@@ -85,8 +85,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run integrity validator unit tests
-        run: python -B -m unittest discover -s .github/scripts -p "test_validate_test_integrity.py" -v
+      # Test all trusted Python automation scripts.
+      - name: Run automation unit tests
+        run: python -B -m unittest discover -s .github/scripts -p "test_*.py" -v
   workflow-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 5

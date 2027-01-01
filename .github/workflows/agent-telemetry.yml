@@ -1,0 +1,156 @@
+
+name: Agent Telemetry
+
+# Collect telemetry after every completed agent run.
+# Manual execution allows historical runs to be collected.
+on:
+  workflow_run:
+    workflows: [Autonomous Daily Game Developer]
+    types: [completed]
+    branches: [main]
+
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Daily Game Developer run ID"
+        required: true
+        type: string
+
+# The collector only needs read access.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Only use trusted collector code from main.
+      - name: Checkout trusted repository revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect agent telemetry
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Validate the selected workflow run.
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+
+          WORKFLOW_ID=$(gh api \
+            "repos/$REPO/actions/workflows/daily-game-developer.lock.yml" \
+            --jq '.id')
+
+          RUN=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+
+          # Reject unrelated workflows, forks and unfinished runs.
+          jq -e --arg repo "$REPO" --argjson workflow "$WORKFLOW_ID" '
+            .workflow_id == $workflow and
+            .head_repository.full_name == $repo and
+            .head_branch == "main" and
+            .status == "completed" and
+            (.event == "schedule" or .event == "workflow_dispatch")
+          ' <<< "$RUN" >/dev/null
+
+          ATTEMPT=$(jq -r '.run_attempt' <<< "$RUN")
+          STARTED_AT=$(jq -r '.run_started_at' <<< "$RUN")
+          CONCLUSION=$(jq -r '.conclusion' <<< "$RUN")
+
+          # Reject an unexpected rerun.
+          if [[ -n "$EXPECTED_ATTEMPT" &&
+                "$ATTEMPT" != "$EXPECTED_ATTEMPT" ]]; then
+            echo "Unexpected workflow attempt."
+            exit 1
+          fi
+
+          DATA_DIR="$RUNNER_TEMP/agent-telemetry/input"
+          REPORT="$RUNNER_TEMP/agent-telemetry/report.json"
+
+          mkdir -p "$DATA_DIR"
+
+          # Only select artifacts belonging to the current attempt.
+          ARTIFACTS=$(gh api --paginate \
+            "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=usage&per_page=100" |
+            jq -s --arg started "$STARTED_AT" '
+              [.[].artifacts[] |
+                select(.name == "usage" and
+                       .expired == false and
+                       .created_at >= $started)]
+            ')
+
+          COUNT=$(jq 'length' <<< "$ARTIFACTS")
+
+          if [[ "$COUNT" == "1" ]]; then
+            ARTIFACT_ID=$(jq -r '.[0].id' <<< "$ARTIFACTS")
+
+            # Download the exact artifact into temporary storage.
+            gh api "repos/$REPO/actions/artifacts/$ARTIFACT_ID/zip" \
+              > "$RUNNER_TEMP/usage.zip"
+
+            # Only extract the two explicitly allowed telemetry files.
+            # Never extract or execute arbitrary agent files.
+            python3 - "$RUNNER_TEMP/usage.zip" "$DATA_DIR" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          archive = Path(sys.argv[1])
+          destination = Path(sys.argv[2])
+
+          with zipfile.ZipFile(archive) as source:
+              for name in (
+                  "agent/token_usage.jsonl",
+                  "detection/token_usage.jsonl",
+              ):
+                  if name not in source.namelist():
+                      continue
+
+                  info = source.getinfo(name)
+
+                  if info.file_size > 10 * 1024 * 1024:
+                      raise ValueError("Telemetry file too large")
+
+                  target = destination / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(source.read(info))
+          PY
+
+          elif [[ "$COUNT" == "0" ]]; then
+            echo "::warning::No usage artifact available."
+          else
+            echo "Ambiguous usage artifacts."
+            exit 1
+          fi
+
+          # Produce the sanitized report.
+          python3 -B .github/scripts/collect-agent-telemetry.py \
+            --input-dir "$DATA_DIR" \
+            --output "$REPORT" \
+            --run-id "$RUN_ID" \
+            --attempt "$ATTEMPT" \
+            --started-at "$STARTED_AT" \
+            --conclusion "$CONCLUSION"
+
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "attempt=$ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      # Store only sanitized statistics, not raw agent logs.
+      - name: Upload telemetry report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: telemetry-${{ steps.collect.outputs.run_id }}-${{ steps.collect.outputs.attempt }}
+          path: ${{ runner.temp }}/agent-telemetry/report.json
+          retention-days: 90
+          if-no-files-found: error
