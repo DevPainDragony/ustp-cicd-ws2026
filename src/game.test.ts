@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { advanceKonami, createBoard, getAwayNote, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getDangerNote, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, getStackHeight, rotate, SHAPES } from './game';
+import { BOMB_INTERVAL, COLUMNS, detonate, getBlastBonus, getBlastCallout, getShape, shouldDropBomb, advanceKonami, createBoard, getAwayNote, createPiece, getBestScoreNote, getClearCallout, getComboBonus, getComboCallout, getDangerNote, getGameOverMessage, getLevelMood, getNewAchievements, getPerfectClearBonus, getPerfectClearCallout, getStackHeight, rotate, SHAPES } from './game';
 
 describe('createBoard', () => {
 
@@ -343,5 +343,63 @@ describe('Close Call achievement', () => {
     const base = { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
     expect(getNewAchievements({ ...base, dangerEscapes: 1 }, new Set()).map((a) => a.id)).toEqual(['close-call']);
     expect(getNewAchievements({ ...base, dangerEscapes: 0 }, new Set())).toEqual([]);
+  });
+});
+
+describe('Blast Mode', () => {
+  it('drops a bomb every few pieces, only when enabled', () => {
+    expect(shouldDropBomb(BOMB_INTERVAL, true)).toBe(true);
+    expect(shouldDropBomb(BOMB_INTERVAL * 2, true)).toBe(true);
+    expect(shouldDropBomb(BOMB_INTERVAL, false)).toBe(false);
+    expect(shouldDropBomb(BOMB_INTERVAL + 1, true)).toBe(false);
+    expect(shouldDropBomb(0, true)).toBe(false);
+  });
+
+  it('spawns the bomb as a single cell', () => {
+    expect(getShape('BOMB')).toEqual([[1]]);
+    expect(createPiece('BOMB').matrix).toEqual([[1]]);
+  });
+
+  it('destroys only blocks inside the blast diamond and leaves the input untouched', () => {
+    const board = createBoard();
+    board[10][5] = 'T';
+    board[12][5] = 'I';
+    board[12][6] = 'I';
+    board[14][5] = 'O';
+    board[15][5] = 'L';
+    const result = detonate(board, 5, 11);
+    expect(result.destroyed).toBe(3);
+    expect(result.board[10][5]).toBeNull();
+    expect(result.board[12][6]).toBeNull();
+    expect(result.board[14][5]).toBe('O');
+    expect(result.board[15][5]).toBe('L');
+    expect(board[10][5]).toBe('T');
+  });
+
+  it('handles bombs at the board edge', () => {
+    const board = createBoard();
+    board[19][0] = 'Z';
+    board[19][COLUMNS - 1] = 'S';
+    const result = detonate(board, 0, 19);
+    expect(result.destroyed).toBe(1);
+    expect(result.board[19][COLUMNS - 1]).toBe('S');
+  });
+
+  it('scores per block scaled by level and survives bad inputs', () => {
+    expect(getBlastBonus(4, 1)).toBe(60);
+    expect(getBlastBonus(4, 3)).toBe(180);
+    expect(getBlastBonus(-2, NaN)).toBe(0);
+  });
+
+  it('calls out duds and scales the boom', () => {
+    expect(getBlastCallout(0).label).toBe('DUD');
+    expect(getBlastCallout(1).label).toBe('KABOOM · 1 BLOCK');
+    expect(getBlastCallout(9).intensity).toBe(4);
+    expect(getBlastCallout(3, NaN).quip.length).toBeGreaterThan(0);
+  });
+
+  it('awards Demolition Crew after enough blasted blocks', () => {
+    const base = { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0 };
+    expect(getNewAchievements({ ...base, blocksBlasted: 25 }, new Set()).map((a) => a.id)).toEqual(['demolition-crew']);
   });
 });

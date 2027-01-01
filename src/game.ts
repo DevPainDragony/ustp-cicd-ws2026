@@ -4,8 +4,10 @@ export const ROWS = 20;
 export type PieceType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
 export type Matrix = number[][];
 
+export type QueuedType = PieceType | 'BOMB';
+
 export type Piece = {
-  type: PieceType;
+  type: QueuedType;
   matrix: Matrix;
   x: number;
   y: number;
@@ -28,8 +30,14 @@ export function createBoard(): (PieceType | null)[][] {
   );
 }
 
-export function createPiece(type: PieceType): Piece {
-  const matrix = SHAPES[type].map((row) => [...row]);
+export const BOMB_SHAPE: Matrix = [[1]];
+
+export function getShape(type: QueuedType): Matrix {
+  return type === 'BOMB' ? BOMB_SHAPE : SHAPES[type];
+}
+
+export function createPiece(type: QueuedType): Piece {
+  const matrix = getShape(type).map((row) => [...row]);
 
   return {
     type,
@@ -144,6 +152,7 @@ export type RunStats = {
   perfectClears?: number;
   maxCombo?: number;
   dangerEscapes?: number;
+  blocksBlasted?: number;
 };
 
 export type Achievement = { id: string; title: string; quip: string; icon?: string };
@@ -162,6 +171,7 @@ const ACHIEVEMENT_RULES: AchievementRule[] = [
   { id: 'spotless', title: 'Spotless', quip: 'A perfect clear. The janitor has nothing left to do.', earned: (s) => (s.perfectClears ?? 0) >= 1 },
   { id: 'combo-cooker', title: 'Combo Cooker', quip: 'Four clears in a row. The stack never saw it coming.', earned: (s) => (s.maxCombo ?? 0) >= 4 },
   { id: 'close-call', title: 'Close Call', quip: 'You escaped the danger zone. Your heart rate would like a word.', earned: (s) => (s.dangerEscapes ?? 0) >= 1 },
+  { id: 'demolition-crew', title: 'Demolition Crew', quip: '25 blocks blasted. The insurance company is on line two.', earned: (s) => (s.blocksBlasted ?? 0) >= 25 },
   { id: 'five-digits', title: 'Five-Digit Club', quip: '10,000 points. Please do not tell the keyboard.', earned: (s) => s.score >= 10000 }
 ];
 
@@ -255,4 +265,45 @@ export function getDangerNote(height: number, seed: number = Math.random()): Dan
   const quips = critical ? CRITICAL_QUIPS : DANGER_QUIPS;
   const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
   return { label: critical ? 'CRITICAL STACK' : 'DANGER ZONE', quip: quips[Math.floor(safeSeed * quips.length)], critical };
+}
+
+// Blast Mode: an optional bomb piece that carves a crater into the stack.
+export const BOMB_INTERVAL = 12;
+export const BLAST_RADIUS = 2;
+
+export function shouldDropBomb(drawCount: number, enabled: boolean): boolean {
+  return enabled && Number.isInteger(drawCount) && drawCount > 0 && drawCount % BOMB_INTERVAL === 0;
+}
+
+export type Blast = { board: (PieceType | null)[][]; destroyed: number };
+
+// Removes every block within Manhattan distance BLAST_RADIUS of the bomb without mutating the input board.
+export function detonate(board: ReadonlyArray<ReadonlyArray<PieceType | null>>, x: number, y: number, radius: number = BLAST_RADIUS): Blast {
+  let destroyed = 0;
+  const next = board.map((row, rowIndex) => row.map((cell, columnIndex) => {
+    if (cell !== null && Math.abs(rowIndex - y) + Math.abs(columnIndex - x) <= radius) {
+      destroyed += 1;
+      return null;
+    }
+    return cell;
+  }));
+  return { board: next, destroyed };
+}
+
+export function getBlastBonus(destroyed: number, level: number): number {
+  const safeLevel = Number.isFinite(level) && level >= 1 ? Math.floor(level) : 1;
+  return Math.max(0, Math.floor(destroyed)) * 15 * safeLevel;
+}
+
+const BLAST_QUIPS = [
+  'Structural integrity is now a suggestion.',
+  'That crater has excellent curb appeal.',
+  'Somewhere, a demolition expert is crying with pride.'
+];
+
+export function getBlastCallout(destroyed: number, seed: number = Math.random()): ClearCallout {
+  if (destroyed <= 0) return { label: 'DUD', quip: 'A bomb with nothing to blow up. Poetic, really.', intensity: 1 };
+  const safeSeed = Number.isFinite(seed) ? Math.min(Math.max(seed, 0), 0.999999) : 0;
+  const intensity = destroyed >= 9 ? 4 : destroyed >= 5 ? 3 : 2;
+  return { label: `KABOOM · ${destroyed} BLOCK${destroyed === 1 ? '' : 'S'}`, quip: BLAST_QUIPS[Math.floor(safeSeed * BLAST_QUIPS.length)], intensity };
 }

@@ -6,6 +6,11 @@ import {
   SHAPES,
   advanceKonami,
   createBoard,
+  detonate,
+  getBlastBonus,
+  getBlastCallout,
+  getShape,
+  shouldDropBomb,
   createPiece,
   getAwayNote,
   getDangerNote,
@@ -27,6 +32,7 @@ import type {
   ClearCallout,
   PieceType,
   Piece,
+  QueuedType,
   RunStats
 } from './game';
 const CELL = 30;
@@ -39,6 +45,8 @@ const performanceEnabled =
 const frameMonitor = performanceEnabled
   ? new FrameMonitor()
   : null;
+
+const BEST_KEYS = { classic: 'vector-blocks-best', blast: 'vector-blocks-best-blast' } as const;
 
 const COLORS: Record<PieceType, [string, string]> = {
   I: ['#39d8ef', '#1199c4'], O: ['#ffd166', '#e89a35'], T: ['#b78aff', '#8053d6'],
@@ -82,6 +90,7 @@ const levelElement = requireValue(document.querySelector<HTMLElement>('#level'))
 const levelMood = requireValue(document.querySelector<HTMLElement>('#level-mood'));
 const linesElement = requireValue(document.querySelector<HTMLElement>('#lines'));
 const holdStatus = requireValue(document.querySelector<HTMLElement>('#hold-status'));
+const blastButton = requireValue(document.querySelector<HTMLButtonElement>('#blast-toggle'));
 
 const context = requireValue(gameCanvas.getContext('2d'));
 const holdContext = requireValue(holdCanvas.getContext('2d'));
@@ -89,14 +98,19 @@ const nextContext = requireValue(nextCanvas.getContext('2d'));
 
 let board = createBoard();
 let bag: PieceType[] = [];
-let upcoming: PieceType[] = [];
+let upcoming: QueuedType[] = [];
+let blastMode = false;
+let pendingBlast = false;
+// The initial active piece counts as the first draw.
+let drawCount = 1;
+let piecesLocked = 0;
 let active = createPiece(drawFromBag());
 let held: PieceType | null = null;
 let canHold = true;
 let score = 0;
 let lines = 0;
 let level = 1;
-let best = readBest();
+let best = readBest(blastMode);
 let paused = false;
 let gameOver = false;
 let lastDrop = 0;
@@ -112,7 +126,7 @@ let discoTimer = 0;
 let inDanger = false;
 
 function freshStats(): RunStats {
-  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0, dangerEscapes: 0 };
+  return { score: 0, lines: 0, level: 1, tetrises: 0, holds: 0, hardDrops: 0, pauses: 0, cheats: 0, perfectClears: 0, maxCombo: 0, dangerEscapes: 0, blocksBlasted: 0 };
 }
 
 function checkAchievements(): void {
@@ -191,7 +205,10 @@ function collision(piece: Piece, dx = 0, dy = 0, matrix = piece.matrix): boolean
 }
 
 function fillUpcoming(): void {
-  while (upcoming.length < 6) upcoming.push(drawFromBag());
+  while (upcoming.length < 6) {
+    drawCount += 1;
+    upcoming.push(shouldDropBomb(drawCount, blastMode) ? 'BOMB' : drawFromBag());
+  }
 }
 
 function spawnNext(): void {
@@ -225,7 +242,7 @@ function move(dx: number, dy: number): boolean {
 }
 
 function holdPiece(): void {
-  if (paused || gameOver || !canHold) return;
+  if (paused || gameOver || !canHold || active.type === 'BOMB') return;
   const currentType = active.type;
   if (held) {
     active = createPiece(held);
@@ -253,13 +270,31 @@ function hardDrop(): void {
   lockPiece();
 }
 
+function detonateBomb(): void {
+  const blast = detonate(board, active.x, active.y);
+  board = blast.board;
+  score += getBlastBonus(blast.destroyed, level);
+  stats.blocksBlasted = (stats.blocksBlasted ?? 0) + blast.destroyed;
+  combo = 0;
+  showCallout(1, getBlastCallout(blast.destroyed));
+  updateStats();
+  updateDanger();
+  checkAchievements();
+  spawnNext();
+}
+
 function lockPiece(): void {
+  piecesLocked += 1;
+  if (active.type === 'BOMB') {
+    detonateBomb();
+    return;
+  }
   for (let y = 0; y < active.matrix.length; y++) {
     for (let x = 0; x < active.matrix[y].length; x++) {
       if (!active.matrix[y][x]) continue;
       const boardY = active.y + y;
       const boardX = active.x + x;
-      if (boardY >= 0) board[boardY][boardX] = active.type;
+      if (boardY >= 0) board[boardY][boardX] = active.type as PieceType;
     }
   }
 
@@ -357,7 +392,7 @@ function finishGame(): void {
   clearDanger();
   const previousBest = best;
   best = Math.max(best, score);
-  try { localStorage.setItem('vector-blocks-best', String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
+  try { localStorage.setItem(bestKey(), String(best)); } catch { /* Storage can be unavailable in private browsing. */ }
   const message = getGameOverMessage(score, lines);
   const bestNote = getBestScoreNote(score, previousBest);
   const copy = bestNote ? `${bestNote.copy} ${message.copy}` : message.copy;
@@ -365,9 +400,13 @@ function finishGame(): void {
   updateStats();
 }
 
-function readBest(): number {
+function bestKey(): string {
+  return blastMode ? BEST_KEYS.blast : BEST_KEYS.classic;
+}
+
+function readBest(blast: boolean): number {
   try {
-    const saved = Number(localStorage.getItem('vector-blocks-best'));
+    const saved = Number(localStorage.getItem(blast ? BEST_KEYS.blast : BEST_KEYS.classic));
     return Number.isFinite(saved) ? saved : 0;
   } catch {
     return 0;
@@ -407,7 +446,24 @@ function autoPause(): void {
   showOverlay(note.kicker, note.title, note.copy, 'RESUME GAME', togglePause);
 }
 
+function updateBlastButton(): void {
+  const next = pendingBlast !== blastMode;
+  blastButton.textContent = `BLAST MODE: ${pendingBlast ? 'ON' : 'OFF'}${next ? ' · NEXT RUN' : ''}`;
+  blastButton.setAttribute('aria-pressed', String(pendingBlast));
+}
+
+function toggleBlast(): void {
+  pendingBlast = !pendingBlast;
+  // A run with nothing locked yet can switch instantly.
+  if (piecesLocked === 0 && !gameOver && !paused) restart();
+  else updateBlastButton();
+}
+
 function restart(): void {
+  blastMode = pendingBlast;
+  best = readBest(blastMode);
+  boardFrame.classList.toggle('blast', blastMode);
+  updateBlastButton();
   hideCallout();
   stopDisco();
   clearDanger();
@@ -417,6 +473,8 @@ function restart(): void {
   board = createBoard();
   bag = [];
   upcoming = [];
+  drawCount = 1;
+  piecesLocked = 0;
   held = null;
   canHold = true;
   score = 0;
@@ -432,7 +490,29 @@ function restart(): void {
   updateStats();
 }
 
-function paintBlock(ctx: CanvasRenderingContext2D, type: PieceType, x: number, y: number, size: number): void {
+function paintBomb(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const center = size / 2;
+  ctx.fillStyle = '#1a1220';
+  ctx.beginPath();
+  ctx.arc(x + center, y + center + size * 0.05, size * 0.38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ff6b85';
+  ctx.lineWidth = Math.max(1, size * 0.07);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.moveTo(x + center, y + size * 0.15);
+  ctx.lineTo(x + center + size * 0.15, y + size * 0.05);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(x + center + size * 0.12, y + size * 0.02, size * 0.1, size * 0.1);
+}
+
+function paintBlock(ctx: CanvasRenderingContext2D, type: QueuedType, x: number, y: number, size: number): void {
+  if (type === 'BOMB') {
+    paintBomb(ctx, x, y, size);
+    return;
+  }
   const [light, dark] = COLORS[type];
   const inset = Math.max(1, size * 0.045);
   const gradient = ctx.createLinearGradient(x, y, x + size, y + size);
@@ -479,7 +559,7 @@ function drawBoard(): void {
   }
 }
 
-function drawPreview(ctx: CanvasRenderingContext2D, types: (PieceType | null)[], slots: number): void {
+function drawPreview(ctx: CanvasRenderingContext2D, types: (QueuedType | null)[], slots: number): void {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
   ctx.clearRect(0, 0, width, height);
@@ -489,7 +569,7 @@ function drawPreview(ctx: CanvasRenderingContext2D, types: (PieceType | null)[],
 
   types.slice(0, slots).forEach((type, index) => {
     if (!type) return;
-    const matrix = SHAPES[type];
+    const matrix = getShape(type);
     const tile = Math.min(20, (width - 28) / Math.max(matrix[0].length, matrix.length));
     const shapeWidth = matrix[0].length * tile;
     const shapeHeight = matrix.length * tile;
@@ -572,6 +652,7 @@ document.addEventListener('visibilitychange', () => {
   frameMonitor?.reset();
 });
 
+blastButton.addEventListener('click', () => { blastButton.blur(); toggleBlast(); });
 document.querySelector('#restart-button')?.addEventListener('click', restart);
 document.querySelector('[data-action="left"]')?.addEventListener('click', () => move(-1, 0));
 document.querySelector('[data-action="right"]')?.addEventListener('click', () => move(1, 0));
@@ -581,6 +662,7 @@ document.querySelector('[data-action="drop"]')?.addEventListener('click', hardDr
 document.querySelector('[data-action="hold"]')?.addEventListener('click', holdPiece);
 
 updateStats();
+updateBlastButton();
 fillUpcoming();
 lastDrop = performance.now();
 animationFrame = requestAnimationFrame(render);
